@@ -130,7 +130,10 @@ public class ZoomOn : MonoBehaviour
     bool b_Loop = false;                         // b_None_Timer일 때 내부 루프 플래그
     bool bInit = false;                          // _Init 1회 보장
 
-    void Awake() { /* 원본 그대로 비워둠 */ }
+    void Awake()
+    {
+        if (!bInit) { bInit = true; _Init(); }
+    }
 
     /// <summary>
     /// 내부 초기화: 렌더러 참조/초기 색/시작 플래그/원점 저장
@@ -186,7 +189,7 @@ public class ZoomOn : MonoBehaviour
 
     void OnEnable()
     {
-        if (!bInit) { bInit = true; _Init(); }
+
         SubImage.Clear();
         if (bSub) { GetSubData(); }
         if (bStart) { Play(); }

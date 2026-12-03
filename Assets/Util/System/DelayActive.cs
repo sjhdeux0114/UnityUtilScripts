@@ -47,7 +47,7 @@ public class DelayActive : MonoBehaviour
 
     }
 
-    void Obj_On()
+    public void Obj_On()
     {
         for (int i = 0; i < Obj.Length; i++)
             Obj[i].SetActive(true);
