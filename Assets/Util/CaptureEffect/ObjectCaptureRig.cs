@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 /// <summary>
@@ -11,6 +12,7 @@ public class ObjectCaptureRig : MonoBehaviour
 {
     [Header("공유 대상 오브젝트 및 카메라")]
     [Tooltip("캡처 후 숨길 대상 오브젝트들 (3D 오브젝트 또는 Canvas 아래 UI Image 모두 지원)")]
+    [FormerlySerializedAs("cards")]
     [SerializeField] private GameObject[] targets;
     [Tooltip("비워두면 대상 레이어를 비추는 카메라를 자동으로 탐색합니다. (ScreenSpaceOverlay UI는 카메라 없이도 자동 캡처)")]
     [SerializeField] private Camera sourceCamera;

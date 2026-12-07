@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// ObjectCaptureRig를 공유하여 대상 오브젝트(3D/UI 공용)별 캡처 → 쉐이더 연출(Out/In/Swap)을 공통 실행하는 추상 베이스.
@@ -42,11 +43,14 @@ public abstract class ObjectShaderEffectBase : MonoBehaviour
     public class TimingPhaseBase
     {
         [Header("개별 타이밍")]
+        [FormerlySerializedAs("usePerCardTimings")]
         public bool usePerTargetTimings = true;
+        [FormerlySerializedAs("perCardTimings")]
         public TargetTiming[] perTargetTimings;
 
         [Header("공통 순서 및 기본 타이밍 (폴백)")]
         public EffectOrder order = EffectOrder.LeftToRight;
+        [FormerlySerializedAs("perCardDuration")]
         public float perTargetDuration = 0.65f;
         public float staggerDelay = 0.14f;
         public AnimationCurve progressCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
@@ -135,7 +139,17 @@ public abstract class ObjectShaderEffectBase : MonoBehaviour
     {
         cam = null;
         if (captureRig == null)
-            captureRig = GetComponent<ObjectCaptureRig>() ?? FindObjectOfType<ObjectCaptureRig>();
+        {
+            captureRig = GetComponent<ObjectCaptureRig>();
+            if (captureRig == null)
+            {
+#if UNITY_6000_0_OR_NEWER || UNITY_2023_1_OR_NEWER
+                captureRig = FindFirstObjectByType<ObjectCaptureRig>();
+#else
+                captureRig = FindObjectOfType<ObjectCaptureRig>();
+#endif
+            }
+        }
 
         if (captureRig == null)
         {

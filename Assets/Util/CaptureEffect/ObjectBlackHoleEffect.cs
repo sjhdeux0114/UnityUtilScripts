@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// ObjectCaptureRig(3D / UI Canvas 공용)를 이용해 대상 오브젝트들을 블랙홀 지점으로
@@ -78,7 +79,9 @@ public class ObjectBlackHoleEffect : ObjectShaderEffectBase
     [Header("블랙홀 쉐이더 및 기준 지점")]
     [SerializeField] private Shader blackHoleShader;
     [SerializeField] private Transform blackHolePoint;
+    [FormerlySerializedAs("useCardsCenterIfUnset")]
     [SerializeField] private bool useTargetsCenterIfUnset = true;
+    [SerializeField] private Vector3 blackHoleWorldPosition;
     [SerializeField] private Vector2 fallbackViewportCenter = new Vector2(0.5f, 0.5f);
 
     [Header("빨려듦 (Suck In) 설정")]

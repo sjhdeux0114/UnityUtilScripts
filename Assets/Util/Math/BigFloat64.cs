@@ -126,7 +126,16 @@ public struct BigFloat64 : IComparable<BigFloat64>, IEquatable<BigFloat64>
 
     public bool Equals(BigFloat64 other) => exponent == other.exponent && Math.Abs(mantissa - other.mantissa) < 1e-12;
     public override bool Equals(object obj) => obj is BigFloat64 other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(mantissa, exponent);
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 31 + mantissa.GetHashCode();
+            hash = hash * 31 + exponent.GetHashCode();
+            return hash;
+        }
+    }
 
     public static bool operator ==(BigFloat64 a, BigFloat64 b) => a.Equals(b);
     public static bool operator !=(BigFloat64 a, BigFloat64 b) => !a.Equals(b);

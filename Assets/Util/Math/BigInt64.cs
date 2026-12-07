@@ -125,7 +125,16 @@ public struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>
 
     public bool Equals(BigInt64 other) => mantissa == other.mantissa && unitShift == other.unitShift;
     public override bool Equals(object obj) => obj is BigInt64 other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(mantissa, unitShift);
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            int hash = 17;
+            hash = hash * 31 + mantissa.GetHashCode();
+            hash = hash * 31 + unitShift.GetHashCode();
+            return hash;
+        }
+    }
 
     public static bool operator ==(BigInt64 a, BigInt64 b) => a.Equals(b);
     public static bool operator !=(BigInt64 a, BigInt64 b) => !a.Equals(b);
