@@ -17,8 +17,6 @@ public class UtilDemoController : MonoBehaviour
     [SerializeField] private Shader tornadoShader;
     [SerializeField] private Font koreanFont;
 
-    private TMP_FontAsset runtimeKoreanFontAsset;
-
     private struct DemoScoreEvent
     {
         public long Delta;
@@ -48,7 +46,7 @@ public class UtilDemoController : MonoBehaviour
 
     private RectTransform goldHudRect;
     private NumberRoller scoreRoller;
-    private TextMeshProUGUI bigGoldText;
+    private Text bigGoldText;
     private TypewriterText typewriter;
     private Image cooldownFill;
     private Image sparkAnimImage;
@@ -79,7 +77,9 @@ public class UtilDemoController : MonoBehaviour
 
     private void Start()
     {
-        SetupKoreanTmpFont();
+        if (koreanFont != null)
+            ToastMessage.SetFallbackFont(koreanFont);
+
         SetupCamera();
         EnsureEventSystem();
         LoadDemoArt();
@@ -89,34 +89,6 @@ public class UtilDemoController : MonoBehaviour
         scoreRoller.SetImmediate(totalScore);
         RefreshBigGoldDisplay();
         typewriter.Play(sampleDialogues[0]);
-    }
-
-    private void OnDestroy()
-    {
-        if (runtimeKoreanFontAsset != null)
-        {
-            if (TMP_Settings.fallbackFontAssets != null)
-                TMP_Settings.fallbackFontAssets.Remove(runtimeKoreanFontAsset);
-            Destroy(runtimeKoreanFontAsset);
-            runtimeKoreanFontAsset = null;
-        }
-    }
-
-    private void SetupKoreanTmpFont()
-    {
-        if (koreanFont == null)
-            return;
-
-        runtimeKoreanFontAsset = TMP_FontAsset.CreateFontAsset(koreanFont);
-        if (runtimeKoreanFontAsset == null)
-            return;
-
-        // ToastMessage, FloatingTextSpawner 등 모든 TMP_Text에서도 한글이 깨지지 않도록 전역 Fallback 등록
-        if (TMP_Settings.fallbackFontAssets != null &&
-            !TMP_Settings.fallbackFontAssets.Contains(runtimeKoreanFontAsset))
-        {
-            TMP_Settings.fallbackFontAssets.Insert(0, runtimeKoreanFontAsset);
-        }
     }
 
     private void Update()
@@ -234,8 +206,8 @@ public class UtilDemoController : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
             new Vector2(0f, 0f), new Vector2(0f, 76f), new Color(0.09f, 0.12f, 0.20f, 0.94f));
 
-        CreateText(topBar, "Title", "UnityUtilScripts v1.4.0 Demo", 24, FontStyles.Bold,
-            new Color(0.49f, 0.83f, 0.99f), TextAlignmentOptions.Left,
+        CreateText(topBar, "Title", "UnityUtilScripts v1.4.0 Demo", 22, FontStyle.Bold,
+            new Color(0.49f, 0.83f, 0.99f), TextAnchor.MiddleLeft,
             new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(400f, 44f));
 
         // Spark 4프레임 스프라이트 시트 아이콘
@@ -258,12 +230,12 @@ public class UtilDemoController : MonoBehaviour
         cooldownFill.type = Image.Type.Filled;
         cooldownFill.fillMethod = Image.FillMethod.Horizontal;
         cooldownFill.rectTransform.SetStretchFull();
-        CreateText(cdBg, "CdLabel", "CooldownTimer", 12, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 20f));
+        CreateText(cdBg, "CdLabel", "CooldownTimer", 12, FontStyle.Bold, Color.white,
+            TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 20f));
 
         // Score (NumberRoller)
-        TextMeshProUGUI scoreTxt = CreateText(topBar, "ScoreText", "Score: 1,200", 20, FontStyles.Bold,
-            Color.white, TextAlignmentOptions.Right,
+        Text scoreTxt = CreateText(topBar, "ScoreText", "Score: 1,200", 20, FontStyle.Bold,
+            Color.white, TextAnchor.MiddleRight,
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-280f, 0f), new Vector2(220f, 40f));
         scoreRoller = scoreTxt.gameObject.AddComponent<NumberRoller>();
 
@@ -282,8 +254,8 @@ public class UtilDemoController : MonoBehaviour
             cRt.anchoredPosition = new Vector2(26f, 0f);
             cRt.sizeDelta = new Vector2(34f, 34f);
         }
-        bigGoldText = CreateText(goldHudRect, "BigGoldText", "9,500", 22, FontStyles.Bold,
-            new Color(1f, 0.88f, 0.35f), TextAlignmentOptions.Right,
+        bigGoldText = CreateText(goldHudRect, "BigGoldText", "9,500", 22, FontStyle.Bold,
+            new Color(1f, 0.88f, 0.35f), TextAnchor.MiddleRight,
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(170f, 40f));
 
         // 2. 중앙 카드 5장 스테이지 (UI Image 카드 — ObjectCaptureRig의 ScreenSpaceOverlay 캡처 데모!)
@@ -326,8 +298,8 @@ public class UtilDemoController : MonoBehaviour
         RectTransform dialogBox = CreatePanel(safeRoot.transform, "DialogueBox",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
             new Vector2(0f, 152f), new Vector2(960f, 64f), new Color(0.08f, 0.11f, 0.18f, 0.92f));
-        TextMeshProUGUI dialogTxt = CreateText(dialogBox, "DialogueText", "", 20, FontStyles.Normal,
-            Color.white, TextAlignmentOptions.Center,
+        Text dialogTxt = CreateText(dialogBox, "DialogueText", "", 20, FontStyle.Normal,
+            Color.white, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920f, 52f));
         typewriter = dialogTxt.gameObject.AddComponent<TypewriterText>();
 
@@ -525,27 +497,28 @@ public class UtilDemoController : MonoBehaviour
         return rt;
     }
 
-    private TextMeshProUGUI CreateText(
-        Transform parent, string name, string content, float fontSize, FontStyles style,
-        Color color, TextAlignmentOptions align,
+    private Text CreateText(
+        Transform parent, string name, string content, int fontSize, FontStyle style,
+        Color color, TextAnchor align,
         Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-        if (runtimeKoreanFontAsset != null) tmp.font = runtimeKoreanFontAsset;
-        tmp.text = content;
-        tmp.fontSize = fontSize;
-        tmp.fontStyle = style;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.raycastTarget = false;
-        RectTransform rt = tmp.rectTransform;
+        Text txt = go.AddComponent<Text>();
+        txt.font = koreanFont != null ? koreanFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        txt.text = content;
+        txt.fontSize = fontSize;
+        txt.fontStyle = style;
+        txt.color = color;
+        txt.alignment = align;
+        txt.supportRichText = true;
+        txt.raycastTarget = false;
+        RectTransform rt = txt.rectTransform;
         rt.anchorMin = anchorMin;
         rt.anchorMax = anchorMax;
         rt.anchoredPosition = anchoredPos;
         rt.sizeDelta = sizeDelta;
-        return tmp;
+        return txt;
     }
 
     private void CreateDemoButton(Transform parent, string label, Color bgColor, Action onClick)
@@ -561,7 +534,7 @@ public class UtilDemoController : MonoBehaviour
         btn.onClick.AddListener(() => onClick?.Invoke());
         btnObj.AddComponent<ButtonFeedback>();
 
-        CreateText(btnObj.transform, "Label", label, 16, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        CreateText(btnObj.transform, "Label", label, 16, FontStyle.Bold, Color.white,
+            TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
     }
 }

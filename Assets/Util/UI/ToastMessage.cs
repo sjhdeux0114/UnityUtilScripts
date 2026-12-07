@@ -23,7 +23,20 @@ public class ToastMessage : MonoBehaviour
     private CanvasGroup panelGroup;
     private RectTransform panelRect;
     private TextMeshProUGUI messageText;
+    private Text legacyMessageText;
     private Coroutine showCoroutine;
+
+    private static Font fallbackLegacyFont;
+
+    /// <summary>
+    /// TMP 한글 폰트 에셋이 없을 때 일반 TTF Font(uGUI Text)로 토스트를 표시하도록 설정한다.
+    /// </summary>
+    public static void SetFallbackFont(Font font)
+    {
+        fallbackLegacyFont = font;
+        if (instance != null && instance.legacyMessageText != null && font != null)
+            instance.legacyMessageText.font = font;
+    }
 
     private static ToastMessage Instance
     {
@@ -105,12 +118,25 @@ public class ToastMessage : MonoBehaviour
 
         GameObject textObj = new GameObject("ToastText");
         textObj.transform.SetParent(panelObj.transform, false);
-        messageText = textObj.AddComponent<TextMeshProUGUI>();
-        if (customFont != null) messageText.font = customFont;
-        messageText.fontSize = fontSize;
-        messageText.color = textColor;
-        messageText.alignment = TextAlignmentOptions.Center;
-        messageText.raycastTarget = false;
+        if (fallbackLegacyFont != null && customFont == null)
+        {
+            legacyMessageText = textObj.AddComponent<Text>();
+            legacyMessageText.font = fallbackLegacyFont;
+            legacyMessageText.fontSize = Mathf.RoundToInt(fontSize);
+            legacyMessageText.color = textColor;
+            legacyMessageText.alignment = TextAnchor.MiddleCenter;
+            legacyMessageText.raycastTarget = false;
+            legacyMessageText.supportRichText = true;
+        }
+        else
+        {
+            messageText = textObj.AddComponent<TextMeshProUGUI>();
+            if (customFont != null) messageText.font = customFont;
+            messageText.fontSize = fontSize;
+            messageText.color = textColor;
+            messageText.alignment = TextAlignmentOptions.Center;
+            messageText.raycastTarget = false;
+        }
 
         panelObj.SetActive(false);
     }
@@ -123,7 +149,8 @@ public class ToastMessage : MonoBehaviour
 
     private IEnumerator ShowRoutine(string message, float holdDuration)
     {
-        messageText.text = message;
+        if (legacyMessageText != null) legacyMessageText.text = message;
+        if (messageText != null) messageText.text = message;
         panelRect.gameObject.SetActive(true);
         LayoutRebuilder.ForceRebuildLayoutImmediate(panelRect);
 
