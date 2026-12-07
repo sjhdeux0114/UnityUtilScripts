@@ -21,6 +21,7 @@ public static class PrimitiveExtensions
     }
 
 
+    /// <summary> 초 단위를 "MM:SS" 등 포맷 문자열로 변환합니다. </summary>
     public static string ToTimeFormat(this float seconds, string text1 = "", string text2 = "",
                                 string splitChar = ":", bool ZeroFull = true)
     {
@@ -28,9 +29,52 @@ public static class PrimitiveExtensions
         int minutes = Mathf.FloorToInt(seconds / 60f);
         int secs = Mathf.FloorToInt(seconds % 60f);
         if (ZeroFull)
-            return string.Format("{0:00}{1}{2:00}{3}", minutes, text1, splitChar, text2, secs);
+            return string.Format("{0:00}{1}{2}{3:00}{4}", minutes, text1, splitChar, secs, text2);
         else
-            return string.Format("{0}{1}{2}{3}", minutes, text1, splitChar, text2, secs);
+            return string.Format("{0}{1}{2}{3}{4}", minutes, text1, splitChar, secs, text2);
+    }
+
+    /// <summary> 숫자를 천 단위 콤마 문자열로 변환합니다. 예: 1250000 -> "1,250,000" </summary>
+    public static string ToCommaString(this int value) => value.ToString("N0");
+    public static string ToCommaString(this long value) => value.ToString("N0");
+    public static string ToCommaString(this float value, int decimals = 0) => value.ToString("N" + Mathf.Max(0, decimals));
+    public static string ToCommaString(this double value, int decimals = 0) => value.ToString("N" + Mathf.Max(0, decimals));
+
+    /// <summary>
+    /// 큰 숫자를 축약 단위로 변환합니다.
+    /// koreanUnit = false: 1,250,000 -> "1.25M" / koreanUnit = true: 1,250,000 -> "125만"
+    /// </summary>
+    public static string ToShortUnit(this long value, bool koreanUnit = false, int decimals = 2)
+    {
+        return ((double)value).ToShortUnit(koreanUnit, decimals);
+    }
+
+    public static string ToShortUnit(this int value, bool koreanUnit = false, int decimals = 2)
+    {
+        return ((double)value).ToShortUnit(koreanUnit, decimals);
+    }
+
+    public static string ToShortUnit(this double value, bool koreanUnit = false, int decimals = 2)
+    {
+        string sign = value < 0 ? "-" : "";
+        double abs = Math.Abs(value);
+        string fmt = decimals > 0 ? "0." + new string('#', decimals) : "0";
+
+        if (koreanUnit)
+        {
+            if (abs >= 1_0000_0000_0000d) return sign + (abs / 1_0000_0000_0000d).ToString(fmt) + "조";
+            if (abs >= 1_0000_0000d) return sign + (abs / 1_0000_0000d).ToString(fmt) + "억";
+            if (abs >= 1_0000d) return sign + (abs / 1_0000d).ToString(fmt) + "만";
+            return sign + abs.ToString("N0");
+        }
+        else
+        {
+            if (abs >= 1_000_000_000_000d) return sign + (abs / 1_000_000_000_000d).ToString(fmt) + "T";
+            if (abs >= 1_000_000_000d) return sign + (abs / 1_000_000_000d).ToString(fmt) + "B";
+            if (abs >= 1_000_000d) return sign + (abs / 1_000_000d).ToString(fmt) + "M";
+            if (abs >= 1_000d) return sign + (abs / 1_000d).ToString(fmt) + "K";
+            return sign + abs.ToString("N0");
+        }
     }
 
     /// <summary> 값이 최소~최대 범위 내에 있는지 확인합니다. </summary>
