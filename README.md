@@ -1,15 +1,18 @@
-# Unity Util Scripts (com.sjh.unityutilscripts)
+# Unity Util Scripts (`com.sjh.unityutilscripts`)
 
-유니티 프로젝트 개발을 위한 유틸리티 스크립트, 트윈 애니메이션, 에디터 확장 도구 모음 패키지입니다.
+유니티 프로젝트(캐주얼·키우기·아케이드·UI/3D) 개발을 위한 유틸리티 스크립트, 트윈·쉐이더 연출, 확장 메서드, 에디터 도구 모음 패키지입니다.  
+Unity 2021.3 ~ Unity 6 호환.
+
+> 📖 **전체 기능 설명 및 코드 예제 문서**: [**docs/FEATURES.md**](docs/FEATURES.md)
 
 ---
 
 ## 📦 설치 방법 (Installation)
 
-Unity Package Manager (UPM)를 이용하여 Git URL로 손쉽게 프로젝트에 추가할 수 있습니다.
+Unity Package Manager (UPM)에서 Git URL로 추가할 수 있습니다.
 
-1. Unity Editor 메뉴에서 **`Window` → `Package Manager`** 선택
-2. 좌측 상단의 **`+`** 버튼 클릭 후 **`Add package from git URL...`** 선택
+1. Unity Editor 메뉴: **`Window` → `Package Manager`**
+2. 좌측 상단 **`+`** → **`Add package from git URL...`**
 3. 아래 URL 입력:
 
 ```text
@@ -22,39 +25,40 @@ https://github.com/sjhdeux0114/UnityUtilScripts.git?path=/Assets/Util
 
 > [!IMPORTANT]
 > **API Compatibility Level 설정**  
-> 유니티 기본 설정인 `.NET Standard 2.1` 환경에서는 라이브러리 및 플러그인 호환성 오류가 발생할 수 있습니다.  
-> 반드시 프로젝트 설정에서 **API Compatibility Level**을 **`.NET Framework`**로 변경해 주세요.
->
-> **설정 방법:**
-> 1. Unity Editor 상단 메뉴: **`Edit` → `Project Settings...`** 선택
-> 2. **`Player`** 탭 → **`Other Settings`** 섹션 이동
-> 3. **`Configuration`** 그룹 내 **`Api Compatibility Level`**을 **`.NET Framework`** (또는 `.NET Framework 4.x`)로 변경
+> 유니티 기본 설정인 `.NET Standard 2.1` 환경에서는 일부 플러그인 호환성 오류가 발생할 수 있습니다.  
+> **`Edit` → `Project Settings...` → `Player` → `Other Settings` → `Api Compatibility Level`**을 **`.NET Framework`**로 설정해 주세요.
 
 ---
 
-## ✨ 주요 기능 (Key Features)
+## ✨ 주요 기능 요약 (v1.4.0)
 
-### 1. 🎬 Animation & Sprite
-- **SimpleSpriteAnimator / SpriteGroupAnimator**: 스프라이트 시퀀스 애니메이션 제어 및 그룹 애니메이터
-- **Ani_Move_Control**: 애니메이션과 이동 경로 연동 제어
+상세한 API 설명과 사용 예제는 [**상세 기능 가이드 (docs/FEATURES.md)**](docs/FEATURES.md)에서 확인할 수 있습니다.
 
-### 2. 🚚 Movement & Tween
-- **MovePathPos / MoveTween / ScaleTween**: 경로 이동 및 트위닝 애니메이션
-- **OpenMove**: 방향 및 속도 기반 개별 이동 제어
-- **RandomXYMove / SimpleFollow**: 무작위 좌표 이동 및 대상 추적
+### 1. 🧩 Extensions & Core System
+- **UnityExtensions / PrimitiveExtensions / ListExtensions**: `Transform`/`RectTransform`/`Vector`/`Color`/`Graphic` 단축 확장, `GetOrAddComponent`, `SetLayerRecursively`, `ToCommaString`, `ToShortUnit`, `PickWeighted`
+- **JsonSaveSystem**: 임시 파일 교체 + 백업 복구 + 난독화 지원 로컬 JSON 세이브/로드
+- **CooldownTimer / WaitCache / EventBus**: Zero-GC 쿨타임 `struct`, 코루틴 대기 캐시, 타입 안전 전역 이벤트 버스
+- **HitStop / SceneFader**: 한 줄 타격 정지 및 페이드 비동기 씬 전환
 
-### 3. 🔊 Audio Management
-- **SoundManager / PlaySound**: 사운드 효과 및 BGM 채널 관리 및 재생 컴포넌트
+### 2. 🔢 Idle / Big Numbers (`Math`)
+- **BigInt64 / BigFloat64**: 키우기 게임용 `10000 = 1A`, `10000A = 1B` ... `AA, AB` 무한 알파벳 단위 초대형 숫자 구조체
 
-### 4. 🖼️ UI & UITween
-- **UITween**: UI 애니메이션 및 트윈 효과 (Fade, Scale, Position)
-- **SmoothGridLayout**: 유연한 가이드 레이아웃 및 폰트 컴포넌트
+### 3. 🎬 Motion, Game Feel & Capture Shader Effects
+- **ZoomOn**: `ZoomEaseType` 이징 프리셋(`EaseOutElasticHold`, `Shrink*` 등), `PlayAndBackward` 자동 왕복, Edit 모드 미리보기
+- **CameraShake / HitFlash**: Perlin Noise 2D/3D 카메라 쉐이크, 피격 반짝임(`MaterialPropertyBlock` 지원)
+- **ObjectCaptureEffect** (`ObjectCaptureRig`, `ObjectBlackHoleEffect`, `ObjectTornadoEffect`): 3D 오브젝트 및 UI Canvas(`Overlay`/`Camera`/`WorldSpace`) 단독 캡처 기반 블랙홀·토네이도 쉐이더 연출
+- **SimpleSpriteAnimator / SpriteGroupAnimator / MovePathPos / MoveTween / ScaleTween**
 
-### 5. 🛠️ Editor Extensions (에디터 도구)
-- **DefineManagerWindow**: `#define` 전처리기 상수를 에디터 창에서 손쉽게 관리
-- **EnumManagerWindow**: 글로벌 Enum 생성 및 관리 도구
-- **AnimationEventCopier**: 애니메이션 클립 간 이벤트 복사 도구
-- **AssetCleaner / FindReferencesInScene**: 미사용 리소스 정리 및 씬 내 참조 검색
+### 4. 🖼️ UI Utilities
+- **TypewriterText & TypewriterSettingsSO**: `Text` / `TMP_Text` / `TextMesh` 공용 한 글자씩 타이핑 + 통합 사운드/속도 설정
+- **NumberRoller**: 점수/재화 카운트업 롤링 (`TMP_Text`, `Text`, `ImageNumber` 공용)
+- **FloatingTextSpawner / FlyToTargetUI**: 데미지·획득 플로팅 텍스트 및 보상 아이콘 HUD 비행 연출
+- **ButtonFeedback / ToastMessage / SafeAreaFitter**: 버튼 눌림 피드백, 전역 토스트, 모바일 노치 자동 대응
+
+### 5. 🔊 Audio & 🛠️ Editor Tools
+- **SoundManager / PlaySound**: 사운드 효과 및 BGM 채널 관리
+- **MissingScriptCleanerWindow**: 씬/프리팹 전체 깨진 스크립트 검색 및 일괄 제거 (`Tools/Util/Missing Script Cleaner`)
+- **DefineManagerWindow / EnumManagerWindow / AssetCleaner / FindReferencesInScene / AnimationEventCopier**
 
 ---
 
