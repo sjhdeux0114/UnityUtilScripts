@@ -3,7 +3,21 @@
 유니티 프로젝트(캐주얼·키우기·아케이드·UI/3D) 개발을 위한 유틸리티 스크립트, 트윈·쉐이더 연출, 확장 메서드, 에디터 도구 모음 패키지입니다.  
 Unity 2021.3 ~ Unity 6 호환.
 
-> 📖 **전체 기능 설명 및 코드 예제 문서**: [**docs/FEATURES.md**](docs/FEATURES.md)
+> 📖 **전체 기능 설명 및 코드 예제 문서**: [**docs/FEATURES.md**](docs/FEATURES.md)  
+> 🎮 **WebGL 라이브 데모 (GitHub Pages)**: [**데모 바로 실행하기**](https://sjhdeux0114.github.io/UnityUtilScripts/demo/)
+
+---
+
+## 🎮 인터랙티브 데모 씬 & WebGL 빌드 방법
+
+패키지의 핵심 기능(BlackHole Swap, Tornado 3D 공전, ZoomOn `EaseOutElasticHold`, `HitFlash` + `CameraShake` + `HitStop`, `FlyToTargetUI` + `NumberRoller` + `BigInt64`, `TypewriterText`, `ToastMessage`, `JsonSaveSystem`, `SceneFader`, `CooldownTimer`, 스프라이트 시트 애니메이션)을 한 화면에서 눌러볼 수 있는 데모 씬이 포함되어 있습니다.
+
+- **Unity 에디터에서 바로 실행**: `Assets/Demo/UtilDemoScene.unity` 열기 → Play
+- **WebGL 1클릭 빌드 (`docs/demo` 출력)**:
+  1. Unity Hub에서 **WebGL Build Support** 모듈이 설치되어 있는지 확인
+  2. Unity 상단 메뉴 **`Tools` → `Util` → `Build WebGL Demo (docs/demo)`** 클릭 (`Decompression Fallback` 자동 활성화)
+  3. 생성된 `docs/demo` 폴더를 GitHub에 푸시
+  4. GitHub 저장소 **`Settings` → `Pages` → Source: `Deploy from a branch` → Branch: `main` / `/docs`** 저장 후 위 라이브 데모 링크에서 바로 실행
 
 ---
 
