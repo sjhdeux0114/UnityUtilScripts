@@ -246,14 +246,36 @@ public class ObjectCaptureRig : MonoBehaviour
         captureCamera.allowMSAA = false;
 
         var originalLayers = new List<(GameObject go, int layer)>(32);
+        var disabledOtherGraphics = new List<Graphic>(32);
+        int origCanvasLayer = 0;
+
         try
         {
-            if (isScreenSpaceUI)
+            if (rootCanvas != null)
             {
-                rootCanvas.renderMode = RenderMode.ScreenSpaceCamera;
-                rootCanvas.worldCamera = captureCamera;
-                if (origRenderMode == RenderMode.ScreenSpaceOverlay)
-                    rootCanvas.planeDistance = 10f;
+                // 중요: Unity uGUI Canvas는 자식 Image의 레이어가 아니라 Canvas 자체의 레이어로 컬링된다!
+                origCanvasLayer = rootCanvas.gameObject.layer;
+                rootCanvas.gameObject.layer = captureLayer;
+
+                // 같은 Canvas 안의 다른 UI(다른 카드/버튼 등)는 이 1회 Render 동안만 숨겨 대상 1개만 단독 캡처
+                Graphic[] allCanvasGraphics = rootCanvas.GetComponentsInChildren<Graphic>(false);
+                for (int g = 0; g < allCanvasGraphics.Length; g++)
+                {
+                    Graphic gr = allCanvasGraphics[g];
+                    if (gr == null || !gr.enabled) continue;
+                    if (gr.transform.IsChildOf(target.transform)) continue;
+                    gr.enabled = false;
+                    disabledOtherGraphics.Add(gr);
+                }
+
+                if (isScreenSpaceUI)
+                {
+                    rootCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    rootCanvas.worldCamera = captureCamera;
+                    if (origRenderMode == RenderMode.ScreenSpaceOverlay)
+                        rootCanvas.planeDistance = 10f;
+                }
+
                 Canvas.ForceUpdateCanvases();
             }
 
@@ -269,17 +291,27 @@ public class ObjectCaptureRig : MonoBehaviour
         }
         finally
         {
+            for (int i = 0; i < disabledOtherGraphics.Count; i++)
+            {
+                if (disabledOtherGraphics[i] != null)
+                    disabledOtherGraphics[i].enabled = true;
+            }
+
             for (int i = 0; i < originalLayers.Count; i++)
             {
                 if (originalLayers[i].go != null)
                     originalLayers[i].go.layer = originalLayers[i].layer;
             }
 
-            if (isScreenSpaceUI && rootCanvas != null)
+            if (rootCanvas != null)
             {
-                rootCanvas.renderMode = origRenderMode;
-                rootCanvas.worldCamera = origWorldCam;
-                rootCanvas.planeDistance = origPlaneDist;
+                rootCanvas.gameObject.layer = origCanvasLayer;
+                if (isScreenSpaceUI)
+                {
+                    rootCanvas.renderMode = origRenderMode;
+                    rootCanvas.worldCamera = origWorldCam;
+                    rootCanvas.planeDistance = origPlaneDist;
+                }
                 Canvas.ForceUpdateCanvases();
             }
 
