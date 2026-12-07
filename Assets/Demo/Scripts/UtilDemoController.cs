@@ -12,9 +12,12 @@ using UnityEngine.UI;
 /// </summary>
 public class UtilDemoController : MonoBehaviour
 {
-    [Header("WebGL 빌드 포함용 쉐이더 참조")]
+    [Header("WebGL 빌드 포함용 쉐이더 및 한글 폰트 참조")]
     [SerializeField] private Shader blackHoleShader;
     [SerializeField] private Shader tornadoShader;
+    [SerializeField] private Font koreanFont;
+
+    private TMP_FontAsset runtimeKoreanFontAsset;
 
     private struct DemoScoreEvent
     {
@@ -76,6 +79,7 @@ public class UtilDemoController : MonoBehaviour
 
     private void Start()
     {
+        SetupKoreanTmpFont();
         SetupCamera();
         EnsureEventSystem();
         LoadDemoArt();
@@ -85,6 +89,34 @@ public class UtilDemoController : MonoBehaviour
         scoreRoller.SetImmediate(totalScore);
         RefreshBigGoldDisplay();
         typewriter.Play(sampleDialogues[0]);
+    }
+
+    private void OnDestroy()
+    {
+        if (runtimeKoreanFontAsset != null)
+        {
+            if (TMP_Settings.fallbackFontAssets != null)
+                TMP_Settings.fallbackFontAssets.Remove(runtimeKoreanFontAsset);
+            Destroy(runtimeKoreanFontAsset);
+            runtimeKoreanFontAsset = null;
+        }
+    }
+
+    private void SetupKoreanTmpFont()
+    {
+        if (koreanFont == null)
+            return;
+
+        runtimeKoreanFontAsset = TMP_FontAsset.CreateFontAsset(koreanFont);
+        if (runtimeKoreanFontAsset == null)
+            return;
+
+        // ToastMessage, FloatingTextSpawner 등 모든 TMP_Text에서도 한글이 깨지지 않도록 전역 Fallback 등록
+        if (TMP_Settings.fallbackFontAssets != null &&
+            !TMP_Settings.fallbackFontAssets.Contains(runtimeKoreanFontAsset))
+        {
+            TMP_Settings.fallbackFontAssets.Insert(0, runtimeKoreanFontAsset);
+        }
     }
 
     private void Update()
@@ -493,7 +525,7 @@ public class UtilDemoController : MonoBehaviour
         return rt;
     }
 
-    private static TextMeshProUGUI CreateText(
+    private TextMeshProUGUI CreateText(
         Transform parent, string name, string content, float fontSize, FontStyles style,
         Color color, TextAlignmentOptions align,
         Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos, Vector2 sizeDelta)
@@ -501,6 +533,7 @@ public class UtilDemoController : MonoBehaviour
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        if (runtimeKoreanFontAsset != null) tmp.font = runtimeKoreanFontAsset;
         tmp.text = content;
         tmp.fontSize = fontSize;
         tmp.fontStyle = style;
@@ -515,7 +548,7 @@ public class UtilDemoController : MonoBehaviour
         return tmp;
     }
 
-    private static void CreateDemoButton(Transform parent, string label, Color bgColor, Action onClick)
+    private void CreateDemoButton(Transform parent, string label, Color bgColor, Action onClick)
     {
         GameObject btnObj = new GameObject("Btn_" + label);
         btnObj.transform.SetParent(parent, false);

@@ -252,3 +252,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blackHoleShader: {fileID: 4800000, guid: e5a1bc7ad3c1b9b409911e794ddf58bf, type: 3}
   tornadoShader: {fileID: 4800000, guid: 3e7c0478da7e4484e8cd10ab1a921dd1, type: 3}
+  koreanFont: {fileID: 12800000, guid: 75ec597622f00fc498e4ec6959614e73, type: 3}
