@@ -4,7 +4,7 @@
 Unity 2021.3 ~ Unity 6 호환.
 
 > 📖 **전체 기능 설명 및 코드 예제 문서**: [**docs/FEATURES.md**](docs/FEATURES.md)  
-> 🎮 **WebGL 라이브 데모 (GitHub Pages)**: [**데모 바로 실행하기**](https://sjhdeux0114.github.io/UnityUtilScripts/demo/)
+> 🎮 **WebGL 라이브 데모 (GitHub Pages)**: [**데모 바로 실행하기**](https://sjhdeux0114.github.io/UnityUtilScripts/docs/demo/)
 
 ---
 
