@@ -55,10 +55,15 @@ https://github.com/sjhdeux0114/UnityUtilScripts.git?path=/Assets/Util
 - **FloatingTextSpawner / FlyToTargetUI**: 데미지·획득 플로팅 텍스트 및 보상 아이콘 HUD 비행 연출
 - **ButtonFeedback / ToastMessage / SafeAreaFitter**: 버튼 눌림 피드백, 전역 토스트, 모바일 노치 자동 대응
 
-### 5. 🔊 Audio & 🛠️ Editor Tools
-- **SoundManager / PlaySound**: 사운드 효과 및 BGM 채널 관리
-- **MissingScriptCleanerWindow**: 씬/프리팹 전체 깨진 스크립트 검색 및 일괄 제거 (`Tools/Util/Missing Script Cleaner`)
-- **DefineManagerWindow / EnumManagerWindow / AssetCleaner / FindReferencesInScene / AnimationEventCopier**
+### 5. 🎞️ GIF, EventSystem, CustomInspector & SpritePacker
+- **GIF (`GifDecoder` / `GifLoader` / `GifPlayerUI`)**: 애니메이션 GIF 디코딩·비동기 로드 및 UI 재생
+- **EventSystem (`BaseStepEvent` / `StepData`)**: 스텝·가중치 기반 이벤트 추첨 및 에디터 시뮬레이터
+- **CustomInspector (`InspectorBase` / `InspectorAttributes`)**: `[TabGroup]`, `[BoxGroup]`, `[ShowIf]`, `[ReadOnly]`, `[InspectorButton]`, `[ProgressBar]`, `[SceneName]` 등 30여 종 어트리뷰트
+- **SpritePacker (`CustomSpritePackerWindow`)**: 커스텀 스프라이트 아틀라스 패커
+
+### 6. 🔊 Audio & 🛠️ Editor Tools
+- **SoundManager / SoundEventBus / PlaySound**: 사운드 효과 및 BGM 채널 관리
+- **MissingScriptCleanerWindow / AssetCleaner / FindReferencesInScene / DefineManagerWindow / EnumManagerWindow / AnimationEventCopier / TextureDropTool / ZoomOnEditor**
 
 ---
 
