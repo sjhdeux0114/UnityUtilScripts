@@ -258,25 +258,34 @@ public class UtilDemoController : MonoBehaviour
             new Color(1f, 0.88f, 0.35f), TextAnchor.MiddleRight,
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(170f, 40f));
 
-        // 2. 중앙 카드 5장 스테이지 (UI Image 카드 — ObjectCaptureRig의 ScreenSpaceOverlay 캡처 데모!)
+        // 2. 중앙 카드 5장 스테이지 (WorldSpace Canvas — Camera.main으로 직접 렌더링되어 CaptureEffect & CameraShake 모두 완벽 동작!)
+        GameObject cardStageObj = new GameObject("CardStage_WorldCanvas");
+        Canvas cardStageCanvas = cardStageObj.AddComponent<Canvas>();
+        cardStageCanvas.renderMode = RenderMode.WorldSpace;
+        cardStageCanvas.worldCamera = Camera.main;
+        RectTransform stageRt = cardStageCanvas.GetComponent<RectTransform>();
+        stageRt.position = new Vector3(0f, 0.45f, 0f);
+        stageRt.sizeDelta = new Vector2(1100f, 320f);
+        stageRt.localScale = Vector3.one * 0.0115f;
+
         demoCards = new GameObject[5];
         cardImages = new Image[5];
         cardZooms = new ZoomOn[5];
         cardFlashes = new HitFlash[5];
 
-        float spacing = 175f;
+        float spacing = 195f;
         for (int i = 0; i < 5; i++)
         {
             GameObject cardObj = new GameObject($"DemoCard_{i}");
-            cardObj.transform.SetParent(safeRoot.transform, false);
+            cardObj.transform.SetParent(cardStageObj.transform, false);
 
             Image img = cardObj.AddComponent<Image>();
             if (cardSprites != null && i < cardSprites.Length) img.sprite = cardSprites[i];
             img.preserveAspect = true;
 
             RectTransform rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.56f);
-            rt.sizeDelta = new Vector2(150f, 210f);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(160f, 224f);
             rt.anchoredPosition = new Vector2((i - 2) * spacing, 0f);
 
             ZoomOn z = cardObj.AddComponent<ZoomOn>();
