@@ -416,6 +416,7 @@ public static class DemoSceneSetupTool
         RectTransform rt = txt.rectTransform;
         rt.anchorMin = anchorMin;
         rt.anchorMax = anchorMax;
+        rt.pivot = new Vector2(anchorMin.x, anchorMin.y);
         rt.anchoredPosition = anchoredPos;
         rt.sizeDelta = sizeDelta;
         return txt;
