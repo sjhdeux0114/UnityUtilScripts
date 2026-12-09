@@ -807,7 +807,10 @@ public class ZoomOn : MonoBehaviour
         if (b_AutoHide)
         {
             if (Application.isPlaying)
+            {
                 gameObject.SetActive(false);
+                SetStart();
+            }
         }
 
         _Event?.Invoke();
