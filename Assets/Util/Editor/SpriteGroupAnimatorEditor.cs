@@ -94,8 +94,9 @@ public class SpriteGroupAnimatorEditor : Editor
             EditorGUILayout.Space();
         }
 
-        foreach (var anim in _target.animations)
+        for (int i = 0; i < _target.animations.Count; i++)
         {
+            var anim = _target.animations[i];
             if (anim == null || anim.spriteGroup == null) continue;
 
             string animName = string.IsNullOrEmpty(anim.stateName) ? anim.spriteGroup._Name : anim.stateName;
@@ -104,7 +105,7 @@ public class SpriteGroupAnimatorEditor : Editor
             bool isCurrent = false;
             if (isPlayMode)
             {
-                isCurrent = _target.isPlaying && _target.currentStateName == animName;
+                isCurrent = _target.isPlaying && _target.IsCurrentState(anim);
             }
             else
             {
@@ -116,12 +117,12 @@ public class SpriteGroupAnimatorEditor : Editor
                 GUI.backgroundColor = new Color(0.6f, 1f, 0.6f); // 연초록
             }
 
-            string btnLabel = isPlayMode ? $"▶ Play: {animName}" : $"▶ Preview: {animName}";
+            string btnLabel = isPlayMode ? $"▶ Play: {animName} ({anim.playMode})" : $"▶ Preview: {animName} ({anim.playMode})";
             if (GUILayout.Button(btnLabel, GUILayout.Height(25)))
             {
                 if (isPlayMode)
                 {
-                    _target.Play(animName);
+                    _target.Play(i);
                 }
                 else
                 {
@@ -170,6 +171,12 @@ public class SpriteGroupAnimatorEditor : Editor
                 Undo.RecordObject(_target.uiImage, "Preview Sprite Group Frame");
                 _target.uiImage.SetVerticesDirty();
                 EditorUtility.SetDirty(_target.uiImage);
+            }
+            if (_target.uiRawImage != null)
+            {
+                Undo.RecordObject(_target.uiRawImage, "Preview Sprite Group Frame");
+                _target.uiRawImage.SetVerticesDirty();
+                EditorUtility.SetDirty(_target.uiRawImage);
             }
         }
 
@@ -233,6 +240,7 @@ public class SpriteGroupAnimatorEditor : Editor
                     }
                     else
                     {
+                        ApplyPreviewFrame();
                         StopPreview();
                         return;
                     }
@@ -245,6 +253,7 @@ public class SpriteGroupAnimatorEditor : Editor
                     }
                     else
                     {
+                        ApplyPreviewFrame();
                         StopPreview();
                         return;
                     }
@@ -305,6 +314,12 @@ public class SpriteGroupAnimatorEditor : Editor
             Undo.RecordObject(_target.uiImage, "Preview Sprite Group Frame");
             _target.uiImage.sprite = sprite;
             EditorUtility.SetDirty(_target.uiImage);
+        }
+        if (_target.uiRawImage != null && sprite != null)
+        {
+            Undo.RecordObject(_target.uiRawImage, "Preview Sprite Group Frame");
+            _target.uiRawImage.texture = sprite.texture;
+            EditorUtility.SetDirty(_target.uiRawImage);
         }
 
         // 씬 뷰와 인스펙터 화면 즉시 갱신

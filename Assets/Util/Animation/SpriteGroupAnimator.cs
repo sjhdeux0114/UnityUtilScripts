@@ -167,8 +167,8 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
     }
     public void Play(int idx)
     {
-        if (animations.Count <= idx) return;
-        Play(animations[idx].stateName);
+        if (animations == null || idx < 0 || animations.Count <= idx) return;
+        Play(animations[idx]);
     }
 
     /// <summary>
@@ -176,7 +176,8 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
     /// </summary>
     public void Play(string animName = "")
     {
-        resetColor();
+        if (animations == null || animations.Count == 0) return;
+
         SpriteGroupState targetState = null;
         if (string.IsNullOrEmpty(animName))
         {
@@ -191,6 +192,18 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
                 return;
             }
         }
+
+        Play(targetState);
+    }
+
+    /// <summary>
+    /// 지정된 애니메이션 상태를 직접 재생합니다.
+    /// </summary>
+    public void Play(SpriteGroupState targetState)
+    {
+        if (targetState == null || targetState.spriteGroup == null) return;
+
+        resetColor();
 
         // 진행 중인 지연 전환이 있으면 중단
         if (transitionCoroutine != null)
@@ -227,17 +240,19 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
         isPlaying = true;
         triggeredEvents.Clear();
 
+        int spriteCount = currentState.spriteGroup.Sprites != null ? currentState.spriteGroup.Sprites.Length : 0;
+
         // 플레이 모드에 따른 시작 프레임 결정
         if (currentState.playMode == SpriteGroupPlayMode.Backward)
         {
-            currentFrame = currentState.spriteGroup.Sprites.Length - 1;
+            currentFrame = Mathf.Max(0, spriteCount - 1);
         }
         else
         {
             currentFrame = 0;
-            if (currentState.bStartRandomFrame)
+            if (currentState.bStartRandomFrame && spriteCount > 0)
             {
-                currentFrame = Random.Range(0, currentState.spriteGroup.Sprites.Length);
+                currentFrame = Random.Range(0, spriteCount);
             }
         }
 
@@ -253,6 +268,11 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
             bool isLoopSound = (currentState.playMode == SpriteGroupPlayMode.Loop);
             SoundEventBus.PlayEffect(currentState.spriteGroup._snd, isLoopSound);
         }
+    }
+
+    public bool IsCurrentState(SpriteGroupState state)
+    {
+        return state != null && currentState == state;
     }
 
     public void Stop()
@@ -311,6 +331,7 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
                     }
                     else
                     {
+                        ApplyFrame();
                         OnAnimationEnd();
                         return;
                     }
@@ -324,6 +345,7 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
                     }
                     else
                     {
+                        ApplyFrame();
                         OnAnimationEnd();
                         return;
                     }
@@ -599,6 +621,8 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
     {
         if (animations != null)
         {
+            HashSet<string> usedNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+
             foreach (var anim in animations)
             {
                 if (anim != null)
@@ -606,9 +630,30 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
                     anim.isTransitionAction = (anim.endAction == SpriteGroupEndAction.Transition || anim.endAction == SpriteGroupEndAction.TransitionFadeOut);
                     if (anim.spriteGroup != null)
                     {
-                        if (anim.stateName != anim.spriteGroup._Name)
+                        string baseName = anim.spriteGroup._Name;
+                        string uniqueName = baseName;
+
+                        if (!string.IsNullOrEmpty(baseName) && !usedNames.Add(uniqueName))
                         {
-                            anim.stateName = anim.spriteGroup._Name;
+                            string modeCandidate = $"{baseName}_{anim.playMode}";
+                            if (usedNames.Add(modeCandidate))
+                            {
+                                uniqueName = modeCandidate;
+                            }
+                            else
+                            {
+                                int suffix = 2;
+                                while (!usedNames.Add($"{modeCandidate}_{suffix}"))
+                                {
+                                    suffix++;
+                                }
+                                uniqueName = $"{modeCandidate}_{suffix}";
+                            }
+                        }
+
+                        if (anim.stateName != uniqueName)
+                        {
+                            anim.stateName = uniqueName;
                         }
 
                         if (anim.frameEvents != null)
