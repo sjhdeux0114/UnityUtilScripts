@@ -302,6 +302,26 @@ public class SpriteGroupAnimator : MonoBehaviour, IMeshModifier
         }
     }
 
+    /// <summary>
+    /// 현재 애니메이션의 길이(초)를 반환합니다.
+    /// </summary>
+    public float GetLengh()
+    {
+        SpriteGroupState state = currentState;
+        if (state == null && animations != null && animations.Count > 0)
+        {
+            state = string.IsNullOrEmpty(defaultAnimation) ? animations[0] : FindState(defaultAnimation);
+        }
+
+        if (state == null || state.spriteGroup == null) return 0f;
+
+        Sprite[] sprites = state.spriteGroup.Sprites;
+        if (sprites == null || sprites.Length == 0) return 0f;
+
+        float fps = state.spriteGroup._fps > 0 ? state.spriteGroup._fps : 30f;
+        return sprites.Length / fps;
+    }
+
     private SpriteGroupState FindState(string name)
     {
         foreach (var state in animations)
