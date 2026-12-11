@@ -61,6 +61,7 @@ public abstract class ObjectShaderEffectBase : MonoBehaviour
 
     [Header("Swap 중간 대기 시간")]
     [SerializeField] protected float holdBetweenPhases = 0.15f;
+    public float HoldBetweenPhases { get => holdBetweenPhases; set => holdBetweenPhases = Mathf.Max(0f, value); }
 
     protected static readonly int PropProgress = Shader.PropertyToID("_Progress");
     protected static readonly int PropAspect = Shader.PropertyToID("_Aspect");
