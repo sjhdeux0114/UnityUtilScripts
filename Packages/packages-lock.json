@@ -1,14 +1,5 @@
 {
   "dependencies": {
-    "com.badranraza.ide.antigravity": {
-      "version": "https://github.com/BadranRaza/com.unity.ide.antigravity.git",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {
-        "com.unity.test-framework": "1.1.9"
-      },
-      "hash": "56c48cac20e412ac57aaaa47516e5d6161279acd"
-    },
     "com.unity.2d.animation": {
       "version": "10.0.3",
       "depth": 1,
@@ -187,7 +178,7 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.textmeshpro": {
-      "version": "3.0.6",
+      "version": "3.0.9",
       "depth": 0,
       "source": "registry",
       "dependencies": {
