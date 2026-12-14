@@ -14,6 +14,7 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
     private string groupName = "";
     private float defaultFps = 30f;
     private bool disableMipmaps = true;
+    private TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed;
     private bool createOrUpdateGroupAsset = true;
 
     [MenuItem("Tools/Trimmed Sprite/Setup Sprite & Group from JSON")]
@@ -132,6 +133,7 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         if (defaultFps <= 0f) defaultFps = 1f;
 
         disableMipmaps = EditorGUILayout.Toggle("Disable Mipmaps (UI 권장)", disableMipmaps);
+        textureCompression = (TextureImporterCompression)EditorGUILayout.EnumPopup("Compression (원본 화질=Uncompressed)", textureCompression);
         createOrUpdateGroupAsset = EditorGUILayout.Toggle("TrimmedSpriteGroup 자동 생성", createOrUpdateGroupAsset);
 
         EditorGUILayout.Space(12);
@@ -186,7 +188,8 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
             out int frameCount,
             out int texWidth,
             out int texHeight,
-            out string errorMessage))
+            out string errorMessage,
+            textureCompression))
         {
             string message = $"총 {frameCount}개의 프레임 슬라이스가 완료되었습니다.\n(텍스처 크기: {texWidth}x{texHeight})";
             if (!string.IsNullOrEmpty(createdGroupPath))
@@ -217,7 +220,8 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         out int frameCount,
         out int texWidth,
         out int texHeight,
-        out string errorMessage)
+        out string errorMessage,
+        TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed)
     {
         createdGroupPath = null;
         frameCount = 0;
@@ -275,7 +279,7 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
             texHeight = metaSize.y > 0 ? metaSize.y : texture.height;
         }
 
-        // 1. TextureImporter 기본 설정 적용
+        // 1. TextureImporter 기본 설정 적용 (원본 화질 유지)
         bool needsPreReimport = (importer.textureType != TextureImporterType.Sprite ||
                                  importer.spriteImportMode != SpriteImportMode.Multiple);
 
@@ -283,16 +287,32 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         importer.spriteImportMode = SpriteImportMode.Multiple;
         importer.alphaIsTransparency = true;
         importer.npotScale = TextureImporterNPOTScale.None;
+        importer.sRGBTexture = true;
+        importer.crunchedCompression = false;
+        importer.textureCompression = textureCompression;
+        importer.filterMode = FilterMode.Bilinear;
         if (disableMipmaps)
         {
             importer.mipmapEnabled = false;
         }
+#if UNITY_2022_2_OR_NEWER
+        importer.ignoreMipmapLimit = true;
+#endif
+
+        // 트림된 스프라이트는 이미 타이트하게 잘려 있으므로 FullRect 사용
+        TextureImporterSettings tiSettings = new TextureImporterSettings();
+        importer.ReadTextureSettings(tiSettings);
+        tiSettings.spriteMeshType = SpriteMeshType.FullRect;
+        importer.SetTextureSettings(tiSettings);
 
         int requiredMaxSize = GetNextValidMaxTextureSize(Mathf.Max(texWidth, texHeight));
         if (importer.maxTextureSize < requiredMaxSize)
         {
             importer.maxTextureSize = requiredMaxSize;
         }
+
+        // Default 및 오버라이드된 플랫폼 설정에도 화질/최대크기 동기화
+        ApplyPlatformQualitySettings(importer, requiredMaxSize, textureCompression);
 
         if (needsPreReimport)
         {
@@ -454,6 +474,35 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         Selection.activeObject = group;
 
         return assetPath;
+    }
+
+    private static void ApplyPlatformQualitySettings(TextureImporter importer, int requiredMaxSize, TextureImporterCompression compression)
+    {
+        var defaultSettings = importer.GetDefaultPlatformTextureSettings();
+        defaultSettings.maxTextureSize = Mathf.Max(defaultSettings.maxTextureSize, requiredMaxSize);
+        defaultSettings.textureCompression = compression;
+        defaultSettings.crunchedCompression = false;
+        defaultSettings.format = (compression == TextureImporterCompression.Uncompressed)
+            ? TextureImporterFormat.RGBA32
+            : TextureImporterFormat.Automatic;
+        importer.SetPlatformTextureSettings(defaultSettings);
+
+        string[] platforms = { "Standalone", "WebGL", "Android", "iPhone" };
+        foreach (string platform in platforms)
+        {
+            var ps = importer.GetPlatformTextureSettings(platform);
+            if (ps != null && ps.overridden)
+            {
+                ps.maxTextureSize = Mathf.Max(ps.maxTextureSize, requiredMaxSize);
+                ps.textureCompression = compression;
+                ps.crunchedCompression = false;
+                if (compression == TextureImporterCompression.Uncompressed)
+                {
+                    ps.format = TextureImporterFormat.RGBA32;
+                }
+                importer.SetPlatformTextureSettings(ps);
+            }
+        }
     }
 
     private static int GetNextValidMaxTextureSize(int maxDim)

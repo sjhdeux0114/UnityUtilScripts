@@ -24,6 +24,7 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
     private AtlasSizeMode sizeMode = AtlasSizeMode.PowerOfTwo;
     private float defaultFps = 30f;
     private bool disableMipmaps = true;
+    private TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed;
     private bool exportJsonFile = true;
     private bool autoSetupSpriteAndGroup = true;
     private bool deleteOriginals = false;
@@ -213,6 +214,7 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
         if (defaultFps <= 0f) defaultFps = 1f;
 
         disableMipmaps = EditorGUILayout.Toggle("Disable Mipmaps (UI 권장)", disableMipmaps);
+        textureCompression = (TextureImporterCompression)EditorGUILayout.EnumPopup("Compression (원본 화질=Uncompressed)", textureCompression);
         exportJsonFile = EditorGUILayout.Toggle("JSON 파일 함께 저장 (.json)", exportJsonFile);
         autoSetupSpriteAndGroup = EditorGUILayout.Toggle("Sprite 슬라이스 & TrimmedSpriteGroup 자동 생성", autoSetupSpriteAndGroup);
         deleteOriginals = EditorGUILayout.Toggle("패킹 후 원본 이미지 삭제", deleteOriginals);
@@ -501,7 +503,8 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
                     out _,
                     out _,
                     out _,
-                    out string err))
+                    out string err,
+                    textureCompression))
                 {
                     throw new Exception(err ?? "Sprite 자동 설정 중 오류가 발생했습니다.");
                 }
@@ -592,15 +595,17 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
         bool origReadable = importer.isReadable;
         TextureImporterCompression origComp = importer.textureCompression;
         TextureImporterNPOTScale origNpot = importer.npotScale;
+        int origMaxSize = importer.maxTextureSize;
         bool changed = false;
 
         try
         {
-            if (!origReadable || origComp != TextureImporterCompression.Uncompressed || origNpot != TextureImporterNPOTScale.None)
+            if (!origReadable || origComp != TextureImporterCompression.Uncompressed || origNpot != TextureImporterNPOTScale.None || origMaxSize < 8192)
             {
                 importer.isReadable = true;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.npotScale = TextureImporterNPOTScale.None;
+                importer.maxTextureSize = 8192;
                 importer.SaveAndReimport();
                 changed = true;
             }
@@ -620,6 +625,7 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
                 importer.isReadable = origReadable;
                 importer.textureCompression = origComp;
                 importer.npotScale = origNpot;
+                importer.maxTextureSize = origMaxSize;
                 importer.SaveAndReimport();
             }
         }

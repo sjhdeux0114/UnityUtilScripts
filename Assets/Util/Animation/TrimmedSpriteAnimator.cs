@@ -307,12 +307,18 @@ public class TrimmedSpriteAnimator : MonoBehaviour, IMeshModifier
     public float GetLengh() => GetLength();
 
     /// <summary>
-    /// 트림 전 원본 이미지 크기(sourceSize)로 Image의 RectTransform 크기를 맞춥니다.
+    /// 트림 전 원본 이미지 크기(sourceSize)로 Image의 RectTransform 크기를 정확히 맞춥니다.
+    /// 첫 프레임 스프라이트와 트림 영역도 함께 적용해 Image.SetNativeSize()와 동일한 화면 크기를 보장합니다.
     /// </summary>
     public void SetNativeSourceSize()
     {
         if (uiImage == null) uiImage = GetComponent<Image>();
         if (uiImage == null) return;
+
+        if (uiImage.gameObject != gameObject)
+        {
+            Debug.LogWarning("[TrimmedSpriteAnimator] IMeshModifier 보정이 동작하려면 TrimmedSpriteAnimator가 uiImage와 같은 GameObject에 있어야 합니다.", this);
+        }
 
         TrimmedSpriteGroup group = currentState != null ? currentState.spriteGroup : null;
         if (group == null && animations != null && animations.Count > 0)
@@ -321,10 +327,48 @@ public class TrimmedSpriteAnimator : MonoBehaviour, IMeshModifier
             if (state != null) group = state.spriteGroup;
         }
 
-        if (group != null && group.sourceSize.x > 0 && group.sourceSize.y > 0)
+        if (group == null) return;
+
+        // 첫 번째 프레임이 아직 적용되지 않았거나 다른 스프라이트가 들어있으면 첫 프레임을 적용
+        Vector2Int targetSourceSize = group.sourceSize;
+        if (group.frames != null && group.frames.Length > 0 && group.frames[0] != null)
         {
-            uiImage.rectTransform.sizeDelta = new Vector2(group.sourceSize.x, group.sourceSize.y);
-            uiImage.SetVerticesDirty();
+            TrimmedSpriteFrame firstFrame = group.frames[0];
+            if (firstFrame.sourceSize.x > 0 && firstFrame.sourceSize.y > 0)
+            {
+                targetSourceSize = firstFrame.sourceSize;
+            }
+
+            bool isCurrentSpriteInGroup = false;
+            if (uiImage.sprite != null)
+            {
+                for (int i = 0; i < group.frames.Length; i++)
+                {
+                    if (group.frames[i] != null && group.frames[i].sprite == uiImage.sprite)
+                    {
+                        currentFrameData = group.frames[i];
+                        isCurrentSpriteInGroup = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!isCurrentSpriteInGroup && firstFrame.sprite != null)
+            {
+                SetPreviewFrame(group, 0);
+            }
+        }
+
+        if (targetSourceSize.x > 0 && targetSourceSize.y > 0)
+        {
+            // Unity Image.SetNativeSize()와 동일하게 pixelsPerUnit과 앵커를 반영
+            float ppu = uiImage.pixelsPerUnit;
+            if (ppu <= 0f) ppu = 1f;
+
+            RectTransform rt = uiImage.rectTransform;
+            rt.anchorMax = rt.anchorMin;
+            rt.sizeDelta = new Vector2(targetSourceSize.x / ppu, targetSourceSize.y / ppu);
+            uiImage.SetAllDirty();
         }
     }
 

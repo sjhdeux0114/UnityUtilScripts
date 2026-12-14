@@ -72,8 +72,12 @@ public class TrimmedSpriteAnimatorEditor : Editor
         {
             if (_target != null && _target.uiImage != null)
             {
+                Undo.RecordObject(_target, "Set Native Source Size");
+                Undo.RecordObject(_target.uiImage, "Set Native Source Size");
                 Undo.RecordObject(_target.uiImage.rectTransform, "Set Native Source Size");
                 _target.SetNativeSourceSize();
+                EditorUtility.SetDirty(_target);
+                EditorUtility.SetDirty(_target.uiImage);
                 EditorUtility.SetDirty(_target.uiImage.rectTransform);
                 SceneView.RepaintAll();
             }
