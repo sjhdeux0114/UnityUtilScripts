@@ -16,6 +16,7 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
     private bool disableMipmaps = true;
     private TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed;
     private bool createOrUpdateGroupAsset = true;
+    private bool splitGroupsByPrefix = true;
 
     [MenuItem("Tools/Trimmed Sprite/Setup Sprite & Group from JSON")]
     public static void ShowWindow()
@@ -135,6 +136,12 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         disableMipmaps = EditorGUILayout.Toggle("Disable Mipmaps (UI 권장)", disableMipmaps);
         textureCompression = (TextureImporterCompression)EditorGUILayout.EnumPopup("Compression (원본 화질=Uncompressed)", textureCompression);
         createOrUpdateGroupAsset = EditorGUILayout.Toggle("TrimmedSpriteGroup 자동 생성", createOrUpdateGroupAsset);
+        if (createOrUpdateGroupAsset)
+        {
+            EditorGUI.indentLevel++;
+            splitGroupsByPrefix = EditorGUILayout.Toggle("애니메이션 이름별 Group 자동 분리", splitGroupsByPrefix);
+            EditorGUI.indentLevel--;
+        }
 
         EditorGUILayout.Space(12);
 
@@ -184,17 +191,18 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
             defaultFps,
             disableMipmaps,
             createOrUpdateGroupAsset,
-            out string createdGroupPath,
+            out List<string> createdGroupPaths,
             out int frameCount,
             out int texWidth,
             out int texHeight,
             out string errorMessage,
-            textureCompression))
+            textureCompression,
+            splitGroupsByPrefix))
         {
             string message = $"총 {frameCount}개의 프레임 슬라이스가 완료되었습니다.\n(텍스처 크기: {texWidth}x{texHeight})";
-            if (!string.IsNullOrEmpty(createdGroupPath))
+            if (createdGroupPaths != null && createdGroupPaths.Count > 0)
             {
-                message += $"\n\nTrimmedSpriteGroup 저장 경로:\n{createdGroupPath}";
+                message += $"\n\n생성/갱신된 TrimmedSpriteGroup ({createdGroupPaths.Count}개):\n" + string.Join("\n", createdGroupPaths);
             }
 
             Debug.Log($"[TrimmedSpriteJsonImporter] {message}");
@@ -208,6 +216,7 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
 
     /// <summary>
     /// Texture2D와 JSON 텍스트를 이용해 Sprite(Multiple) 슬라이스 및 TrimmedSpriteGroup 에셋을 자동 생성/갱신합니다.
+    /// 여러 애니메이션이 하나의 아틀라스에 섞여 있으면 splitGroupsByPrefix=true일 때 애니메이션별로 Group을 분리 생성합니다.
     /// </summary>
     public static bool ApplySpriteAndGroupFromJson(
         Texture2D texture,
@@ -216,14 +225,15 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         float fps,
         bool disableMipmaps,
         bool createOrUpdateGroupAsset,
-        out string createdGroupPath,
+        out List<string> createdGroupPaths,
         out int frameCount,
         out int texWidth,
         out int texHeight,
         out string errorMessage,
-        TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed)
+        TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed,
+        bool splitGroupsByPrefix = true)
     {
-        createdGroupPath = null;
+        createdGroupPaths = new List<string>();
         frameCount = 0;
         texWidth = 0;
         texHeight = 0;
@@ -407,14 +417,55 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         // 3. TrimmedSpriteGroup 에셋 생성 또는 갱신
         if (createOrUpdateGroupAsset)
         {
-            createdGroupPath = CreateOrUpdateTrimmedSpriteGroup(texPath, texture.name, animName, fps, parsedFrames);
+            createdGroupPaths = CreateOrUpdateTrimmedSpriteGroups(texPath, texture.name, animName, fps, parsedFrames, splitGroupsByPrefix);
         }
 
         return true;
     }
 
-    private static string CreateOrUpdateTrimmedSpriteGroup(string texPath, string fallbackName, string animName, float fps, List<ParsedFrame> parsedFrames)
+    /// <summary>
+    /// 프레임 이름에서 뒤쪽 프레임 번호와 구분자를 제거하여 애니메이션 그룹 이름을 추출합니다.
+    /// 예: "DIdle_000" -> "DIdle", "Hero_Run_01" -> "Hero_Run", "Attack01" -> "Attack"
+    /// </summary>
+    public static string ExtractAnimationGroupName(string spriteName, string fallbackName)
     {
+        if (string.IsNullOrEmpty(spriteName)) return fallbackName;
+
+        int end = spriteName.Length;
+        while (end > 0 && char.IsDigit(spriteName[end - 1]))
+        {
+            end--;
+        }
+
+        if (end == spriteName.Length)
+        {
+            return spriteName;
+        }
+
+        while (end > 0 && (spriteName[end - 1] == '_' || spriteName[end - 1] == '-' || spriteName[end - 1] == '.' || spriteName[end - 1] == ' '))
+        {
+            end--;
+        }
+
+        if (end <= 0)
+        {
+            return string.IsNullOrEmpty(fallbackName) ? spriteName : fallbackName;
+        }
+
+        return spriteName.Substring(0, end);
+    }
+
+    private static List<string> CreateOrUpdateTrimmedSpriteGroups(
+        string texPath,
+        string fallbackName,
+        string animName,
+        float fps,
+        List<ParsedFrame> parsedFrames,
+        bool splitGroupsByPrefix)
+    {
+        var createdPaths = new List<string>();
+        var createdObjects = new List<UnityEngine.Object>();
+
         UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(texPath);
         var spriteMap = new Dictionary<string, Sprite>(StringComparer.Ordinal);
         foreach (var obj in subAssets)
@@ -426,54 +477,97 @@ public class TrimmedSpriteJsonImporterWindow : EditorWindow
         }
 
         string dir = Path.GetDirectoryName(texPath);
-        string finalName = string.IsNullOrEmpty(animName) ? fallbackName : animName.Trim();
-        string assetPath = Path.Combine(dir ?? "Assets", $"{finalName}_TrimmedGroup.asset").Replace("\\", "/");
+        string defaultGroupName = string.IsNullOrEmpty(animName) ? fallbackName : animName.Trim();
 
-        TrimmedSpriteGroup group = AssetDatabase.LoadAssetAtPath<TrimmedSpriteGroup>(assetPath);
-        bool isNew = (group == null);
-        if (isNew)
+        // 애니메이션 그룹별로 프레임 묶기
+        var groupedFrames = new Dictionary<string, List<ParsedFrame>>(StringComparer.OrdinalIgnoreCase);
+        var groupOrder = new List<string>();
+
+        if (splitGroupsByPrefix)
         {
-            group = ScriptableObject.CreateInstance<TrimmedSpriteGroup>();
-            group._fps = fps > 0f ? fps : 30f;
-        }
-
-        group._Name = finalName;
-        group.sourceSize = parsedFrames[0].sourceSize;
-
-        TrimmedSpriteFrame[] frameArray = new TrimmedSpriteFrame[parsedFrames.Count];
-        for (int i = 0; i < parsedFrames.Count; i++)
-        {
-            ParsedFrame pf = parsedFrames[i];
-            spriteMap.TryGetValue(pf.spriteName, out Sprite spr);
-
-            frameArray[i] = new TrimmedSpriteFrame
+            foreach (var pf in parsedFrames)
             {
-                frameName = pf.spriteName,
-                sprite = spr,
-                spriteSourceSize = pf.spriteSourceSize,
-                sourceSize = pf.sourceSize,
-                rotated = pf.rotated
-            };
-        }
-
-        group.frames = frameArray;
-
-        if (isNew)
-        {
-            AssetDatabase.CreateAsset(group, assetPath);
+                string key = ExtractAnimationGroupName(pf.spriteName, defaultGroupName);
+                if (!groupedFrames.TryGetValue(key, out List<ParsedFrame> list))
+                {
+                    list = new List<ParsedFrame>();
+                    groupedFrames[key] = list;
+                    groupOrder.Add(key);
+                }
+                list.Add(pf);
+            }
         }
         else
         {
-            EditorUtility.SetDirty(group);
+            groupedFrames[defaultGroupName] = parsedFrames;
+            groupOrder.Add(defaultGroupName);
+        }
+
+        // 그룹이 1개뿐이면 사용자가 입력한 animName을 우선 사용
+        bool isSingleGroup = (groupOrder.Count == 1);
+
+        foreach (string key in groupOrder)
+        {
+            List<ParsedFrame> groupList = groupedFrames[key];
+            if (groupList == null || groupList.Count == 0) continue;
+
+            groupList.Sort((a, b) => NaturalSortComparer.Compare(a.spriteName, b.spriteName));
+
+            string finalName = isSingleGroup ? defaultGroupName : key;
+            string assetPath = Path.Combine(dir ?? "Assets", $"{finalName}_TrimmedGroup.asset").Replace("\\", "/");
+
+            TrimmedSpriteGroup group = AssetDatabase.LoadAssetAtPath<TrimmedSpriteGroup>(assetPath);
+            bool isNew = (group == null);
+            if (isNew)
+            {
+                group = ScriptableObject.CreateInstance<TrimmedSpriteGroup>();
+                group._fps = fps > 0f ? fps : 30f;
+            }
+
+            group._Name = finalName;
+            group.sourceSize = groupList[0].sourceSize;
+
+            TrimmedSpriteFrame[] frameArray = new TrimmedSpriteFrame[groupList.Count];
+            for (int i = 0; i < groupList.Count; i++)
+            {
+                ParsedFrame pf = groupList[i];
+                spriteMap.TryGetValue(pf.spriteName, out Sprite spr);
+
+                frameArray[i] = new TrimmedSpriteFrame
+                {
+                    frameName = pf.spriteName,
+                    sprite = spr,
+                    spriteSourceSize = pf.spriteSourceSize,
+                    sourceSize = pf.sourceSize,
+                    rotated = pf.rotated
+                };
+            }
+
+            group.frames = frameArray;
+
+            if (isNew)
+            {
+                AssetDatabase.CreateAsset(group, assetPath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(group);
+            }
+
+            createdPaths.Add(assetPath);
+            createdObjects.Add(group);
         }
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        EditorUtility.FocusProjectWindow();
-        Selection.activeObject = group;
+        if (createdObjects.Count > 0)
+        {
+            EditorUtility.FocusProjectWindow();
+            Selection.objects = createdObjects.ToArray();
+        }
 
-        return assetPath;
+        return createdPaths;
     }
 
     private static void ApplyPlatformQualitySettings(TextureImporter importer, int requiredMaxSize, TextureImporterCompression compression)

@@ -27,6 +27,8 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
     private TextureImporterCompression textureCompression = TextureImporterCompression.Uncompressed;
     private bool exportJsonFile = true;
     private bool autoSetupSpriteAndGroup = true;
+    private bool splitGroupsByPrefix = true;
+    private bool prefixWithFolderName = false;
     private bool deleteOriginals = false;
 
     private Vector2 scrollPos;
@@ -217,6 +219,13 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
         textureCompression = (TextureImporterCompression)EditorGUILayout.EnumPopup("Compression (원본 화질=Uncompressed)", textureCompression);
         exportJsonFile = EditorGUILayout.Toggle("JSON 파일 함께 저장 (.json)", exportJsonFile);
         autoSetupSpriteAndGroup = EditorGUILayout.Toggle("Sprite 슬라이스 & TrimmedSpriteGroup 자동 생성", autoSetupSpriteAndGroup);
+        if (autoSetupSpriteAndGroup)
+        {
+            EditorGUI.indentLevel++;
+            splitGroupsByPrefix = EditorGUILayout.Toggle("애니메이션 이름별 Group 자동 분리", splitGroupsByPrefix);
+            EditorGUI.indentLevel--;
+        }
+        prefixWithFolderName = EditorGUILayout.Toggle("폴더명을 프레임 접두사로 붙이기", prefixWithFolderName);
         deleteOriginals = EditorGUILayout.Toggle("패킹 후 원본 이미지 삭제", deleteOriginals);
 
         EditorGUILayout.Space(8);
@@ -268,7 +277,9 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
         }
         EditorGUILayout.EndScrollView();
 
-        EditorGUILayout.Space(8);
+        DrawDetectedGroupsPreview();
+
+        EditorGUILayout.Space(6);
 
         using (new EditorGUI.DisabledScope(sourceTextures.Count == 0 || string.IsNullOrWhiteSpace(atlasName)))
         {
@@ -279,6 +290,107 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
             }
             GUI.backgroundColor = Color.white;
         }
+    }
+
+    private void DrawDetectedGroupsPreview()
+    {
+        if (sourceTextures.Count == 0 || !autoSetupSpriteAndGroup) return;
+
+        var resolvedNames = BuildResolvedSpriteNames(sourceTextures, prefixWithFolderName);
+        string fallback = string.IsNullOrWhiteSpace(atlasName) ? "TrimmedAtlas" : atlasName.Trim();
+
+        var groupCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var groupOrder = new List<string>();
+
+        if (splitGroupsByPrefix)
+        {
+            for (int i = 0; i < resolvedNames.Count; i++)
+            {
+                string gName = TrimmedSpriteJsonImporterWindow.ExtractAnimationGroupName(resolvedNames[i], fallback);
+                if (!groupCounts.ContainsKey(gName))
+                {
+                    groupCounts[gName] = 0;
+                    groupOrder.Add(gName);
+                }
+                groupCounts[gName]++;
+            }
+        }
+        else
+        {
+            groupCounts[fallback] = resolvedNames.Count;
+            groupOrder.Add(fallback);
+        }
+
+        if (groupOrder.Count == 0) return;
+
+        var sb = new StringBuilder();
+        sb.Append($"생성될 애니메이션 그룹 ({groupOrder.Count}개): ");
+        for (int i = 0; i < groupOrder.Count; i++)
+        {
+            if (i > 0) sb.Append(", ");
+            string name = (groupOrder.Count == 1) ? fallback : groupOrder[i];
+            sb.Append($"{name} ({groupCounts[groupOrder[i]]}f)");
+        }
+
+        EditorGUILayout.HelpBox(sb.ToString(), MessageType.None);
+    }
+
+    private static List<string> BuildResolvedSpriteNames(List<Texture2D> textures, bool forceFolderPrefix)
+    {
+        // 같은 파일명이 여러 폴더에 중복 존재하는지 확인 (예: Idle/000.png, Attack/000.png)
+        var rawNameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tex in textures)
+        {
+            if (tex == null) continue;
+            rawNameCounts.TryGetValue(tex.name, out int c);
+            rawNameCounts[tex.name] = c + 1;
+        }
+
+        var result = new List<string>(textures.Count);
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var tex in textures)
+        {
+            if (tex == null) continue;
+
+            string baseName = tex.name;
+            string assetPath = AssetDatabase.GetAssetPath(tex);
+            string parentFolder = string.IsNullOrEmpty(assetPath)
+                ? ""
+                : Path.GetFileName(Path.GetDirectoryName(assetPath));
+
+            bool isDuplicate = rawNameCounts.TryGetValue(baseName, out int count) && count > 1;
+            bool isAllDigits = IsAllDigits(baseName);
+
+            if ((forceFolderPrefix || isDuplicate || isAllDigits) && !string.IsNullOrEmpty(parentFolder))
+            {
+                if (!baseName.StartsWith(parentFolder + "_", StringComparison.OrdinalIgnoreCase))
+                {
+                    baseName = $"{parentFolder}_{baseName}";
+                }
+            }
+
+            string uniqueName = baseName;
+            int dup = 1;
+            while (!usedNames.Add(uniqueName))
+            {
+                uniqueName = $"{baseName}_{dup++}";
+            }
+
+            result.Add(uniqueName);
+        }
+
+        return result;
+    }
+
+    private static bool IsAllDigits(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return false;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (!char.IsDigit(s[i])) return false;
+        }
+        return true;
     }
 
     private void DrawDragAndDropArea()
@@ -404,7 +516,7 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
         }
 
         var items = new List<TrimmedItem>(sourceTextures.Count);
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var resolvedNames = BuildResolvedSpriteNames(sourceTextures, prefixWithFolderName);
 
         try
         {
@@ -413,25 +525,15 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
             {
                 Texture2D tex = sourceTextures[i];
                 string assetPath = AssetDatabase.GetAssetPath(tex);
-                EditorUtility.DisplayProgressBar("Trimmed Atlas Packer", $"이미지 분석 및 트림 중... ({i + 1}/{sourceTextures.Count}) {tex.name}", (float)i / sourceTextures.Count * 0.45f);
+                string resolvedName = resolvedNames[i];
+                EditorUtility.DisplayProgressBar("Trimmed Atlas Packer", $"이미지 분석 및 트림 중... ({i + 1}/{sourceTextures.Count}) {resolvedName}", (float)i / sourceTextures.Count * 0.45f);
 
                 if (!ReadSourcePixels(tex, assetPath, out Color32[] srcPixels, out int srcW, out int srcH))
                 {
                     throw new Exception($"픽셀을 읽을 수 없습니다: {assetPath}");
                 }
 
-                TrimmedItem item = TrimPixels(tex.name, assetPath, srcPixels, srcW, srcH, (byte)Mathf.Clamp(alphaThreshold, 0, 254));
-
-                // 중복 이름 방지
-                string uniqueName = item.spriteName;
-                int dup = 1;
-                while (!usedNames.Add(uniqueName))
-                {
-                    uniqueName = $"{item.spriteName}_{dup++}";
-                }
-                item.spriteName = uniqueName;
-                item.frameKey = uniqueName + ".png";
-
+                TrimmedItem item = TrimPixels(resolvedName, assetPath, srcPixels, srcW, srcH, (byte)Mathf.Clamp(alphaThreshold, 0, 254));
                 items.Add(item);
             }
 
@@ -486,7 +588,7 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
             AssetDatabase.Refresh();
 
             // 4. Sprite(Multiple) 슬라이스 및 TrimmedSpriteGroup 자동 생성
-            string createdGroupPath = null;
+            List<string> createdGroupPaths = null;
             if (autoSetupSpriteAndGroup)
             {
                 EditorUtility.DisplayProgressBar("Trimmed Atlas Packer", "Sprite 슬라이스 및 TrimmedSpriteGroup 생성 중...", 0.88f);
@@ -499,12 +601,13 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
                     defaultFps,
                     disableMipmaps,
                     true,
-                    out createdGroupPath,
+                    out createdGroupPaths,
                     out _,
                     out _,
                     out _,
                     out string err,
-                    textureCompression))
+                    textureCompression,
+                    splitGroupsByPrefix))
                 {
                     throw new Exception(err ?? "Sprite 자동 설정 중 오류가 발생했습니다.");
                 }
@@ -544,7 +647,14 @@ public class TrimmedSpriteAtlasPackerWindow : EditorWindow
             sb.AppendLine($"• 빈 공간 절감률: {trimRatio:F1}%");
             sb.AppendLine($"• PNG: {pngAssetPath}");
             if (exportJsonFile) sb.AppendLine($"• JSON: {jsonAssetPath}");
-            if (!string.IsNullOrEmpty(createdGroupPath)) sb.AppendLine($"• Group: {createdGroupPath}");
+            if (createdGroupPaths != null && createdGroupPaths.Count > 0)
+            {
+                sb.AppendLine($"• 생성된 TrimmedSpriteGroup ({createdGroupPaths.Count}개):");
+                foreach (string gp in createdGroupPaths)
+                {
+                    sb.AppendLine($"   - {gp}");
+                }
+            }
 
             Debug.Log($"[TrimmedSpriteAtlasPacker]\n{sb}");
             EditorUtility.DisplayDialog("완료", sb.ToString(), "확인");
