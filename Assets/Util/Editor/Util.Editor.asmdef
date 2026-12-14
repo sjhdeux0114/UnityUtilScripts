@@ -2,7 +2,8 @@
     "name": "Util.Editor",
     "rootNamespace": "",
     "references": [
-        "Util"
+        "Util",
+        "GUID:2c573e6b271651846a79655161004c5b"
     ],
     "includePlatforms": [
         "Editor"
