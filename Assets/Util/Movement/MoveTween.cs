@@ -53,6 +53,8 @@ public class MoveTween : MonoBehaviour
     public FOLLOW_DIRECTION FollowDir = FOLLOW_DIRECTION.NONE;
     public bool bLocal;
     bool _isPlaying;
+    private float _currentProgress = 0f;
+    private bool _isForward = true;
     public bool _IsPlaying()
     {
         return _isPlaying;
@@ -101,55 +103,228 @@ public class MoveTween : MonoBehaviour
     {
         if (waypoints == null || waypoints.Count < 2) return;
 
+        StartPathTween(0f, true);
+    }
+
+    /// <summary>
+    /// 현재 진행 위치부터 경로 이동을 다시 시작합니다.
+    /// </summary>
+    [ContextMenu("Resume")]
+    public void Resume()
+    {
+        if (waypoints == null || waypoints.Count < 2) return;
+
+        StartPathTween(_currentProgress, _isForward);
+    }
+
+    /// <summary>
+    /// 현재 이동을 멈추고 지정한 Waypoint 인덱스로 지정된 속도(단위/초)만큼 이동합니다.
+    /// 이동 완료 후(또는 이동 중) Resume()을 호출하면 해당 위치부터 다시 움직입니다.
+    /// </summary>
+    public void MoveToWaypoint(int waypointIndex, float speed, System.Action onComplete = null)
+    {
+        if (waypoints == null || waypoints.Count == 0) return;
+
+        if (waypointIndex < 0 || waypointIndex >= waypoints.Count)
+        {
+            Debug.LogWarning($"[MoveTween] Invalid waypoint index: {waypointIndex} (count: {waypoints.Count})", this);
+            return;
+        }
+
         moveTween?.Kill();
 
-        // 캔버스 하위 UI 요소인지 확인
         bool isUI = GetComponentInParent<Canvas>() != null;
         float fixedLocalZ = transform.localPosition.z;
 
-        // 오브젝트를 시작 위치 및 회전으로 초기화
-        UpdateTransform(0f);
-        if (isUI)
+        float targetProgress = (waypoints.Count == 1) ? 0f : (float)waypointIndex / (waypoints.Count - 1);
+
+        if (speed <= 0f)
         {
-            Vector3 lp = transform.localPosition;
-            lp.z = fixedLocalZ;
-            transform.localPosition = lp;
+            _currentProgress = targetProgress;
+            ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+            _isPlaying = false;
+            onComplete?.Invoke();
+            return;
         }
 
-        int loops = (moveMode == MoveMode.Once) ? 1 : -1;
-        LoopType loopType = (moveMode == MoveMode.PingPong) ? LoopType.Yoyo : LoopType.Restart;
+        float distance = GetPathLength(_currentProgress, targetProgress);
+        float moveDuration = (distance > 0f) ? (distance / speed) : 0f;
 
-        // 0에서 1까지의 진행률을 트윈
-        float progress = 0f;
-        moveTween = DOTween.To(() => progress, x =>
+        if (moveDuration <= 0f)
         {
-            progress = x;
-            // 월드 좌표 이동 및 회전 적용
-            UpdateTransform(progress);
+            _currentProgress = targetProgress;
+            ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+            _isPlaying = false;
+            onComplete?.Invoke();
+            return;
+        }
 
-            // UI의 경우 인스펙터의 Pos Z값이 바뀌는 것을 방지하기 위해 로컬 Z 고정
-            if (isUI)
-            {
-                Vector3 lp = transform.localPosition;
-                lp.z = fixedLocalZ;
-                transform.localPosition = lp;
-            }
-        }, 1f, duration)
-        .SetEase(easeType)
-        .SetLoops(loops, loopType)
-        .SetAutoKill(false)
+        _isPlaying = true;
+        moveTween = DOTween.To(() => _currentProgress, x =>
+        {
+            _currentProgress = x;
+            ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+        }, targetProgress, moveDuration)
+        .SetEase(Ease.Linear)
         .OnComplete(() =>
         {
+            _isPlaying = false;
+            onComplete?.Invoke();
+        });
+    }
 
-            if (moveMode == MoveMode.Once)
+    private void StartPathTween(float startProgress, bool isForward)
+    {
+        moveTween?.Kill();
+
+        bool isUI = GetComponentInParent<Canvas>() != null;
+        float fixedLocalZ = transform.localPosition.z;
+
+        _currentProgress = Mathf.Clamp01(startProgress);
+        _isForward = isForward;
+
+        // 현재 진행 위치 및 회전 적용
+        ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+
+        if (moveMode == MoveMode.Once)
+        {
+            if (_currentProgress >= 1f)
+            {
+                _isPlaying = false;
+                return;
+            }
+
+            float remainingDuration = Mathf.Max(0f, duration * (1f - _currentProgress));
+            _isPlaying = true;
+            moveTween = DOTween.To(() => _currentProgress, x =>
+            {
+                _currentProgress = x;
+                ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+            }, 1f, remainingDuration)
+            .SetEase(easeType)
+            .SetAutoKill(false)
+            .OnComplete(() =>
             {
                 if (AutoHide)
                     gameObject.SetActive(false);
 
                 OnCompleteEvent?.Invoke();
                 _isPlaying = false;
+            });
+        }
+        else if (moveMode == MoveMode.Loop)
+        {
+            if (_currentProgress >= 1f)
+            {
+                _currentProgress = 0f;
+                ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
             }
-        });
+
+            _isPlaying = true;
+            if (Mathf.Approximately(_currentProgress, 0f))
+            {
+                moveTween = DOTween.To(() => _currentProgress, x =>
+                {
+                    _currentProgress = x;
+                    ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+                }, 1f, duration)
+                .SetEase(easeType)
+                .SetLoops(-1, LoopType.Restart)
+                .SetAutoKill(false);
+            }
+            else
+            {
+                float remainingDuration = Mathf.Max(0f, duration * (1f - _currentProgress));
+                moveTween = DOTween.To(() => _currentProgress, x =>
+                {
+                    _currentProgress = x;
+                    ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+                }, 1f, remainingDuration)
+                .SetEase(easeType)
+                .OnComplete(() =>
+                {
+                    if (_isPlaying)
+                        StartPathTween(0f, true);
+                });
+            }
+        }
+        else // MoveMode.PingPong
+        {
+            float target = _isForward ? 1f : 0f;
+            if (Mathf.Approximately(_currentProgress, target))
+            {
+                _isForward = !_isForward;
+                target = _isForward ? 1f : 0f;
+            }
+
+            _isPlaying = true;
+            if (Mathf.Approximately(_currentProgress, 0f) && _isForward)
+            {
+                moveTween = DOTween.To(() => _currentProgress, x =>
+                {
+                    _currentProgress = x;
+                    ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+                }, 1f, duration)
+                .SetEase(easeType)
+                .SetLoops(-1, LoopType.Yoyo)
+                .SetAutoKill(false)
+                .OnStepComplete(() =>
+                {
+                    _isForward = !_isForward;
+                });
+            }
+            else
+            {
+                float remainingDuration = Mathf.Max(0f, duration * Mathf.Abs(target - _currentProgress));
+                moveTween = DOTween.To(() => _currentProgress, x =>
+                {
+                    _currentProgress = x;
+                    ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
+                }, target, remainingDuration)
+                .SetEase(easeType)
+                .OnComplete(() =>
+                {
+                    if (_isPlaying)
+                        StartPathTween(target, !_isForward);
+                });
+            }
+        }
+    }
+
+    private void ApplyTransformWithZ(float t, bool isUI, float fixedLocalZ)
+    {
+        UpdateTransform(t);
+
+        // UI의 경우 인스펙터의 Pos Z값이 바뀌는 것을 방지하기 위해 로컬 Z 고정
+        if (isUI)
+        {
+            Vector3 lp = transform.localPosition;
+            lp.z = fixedLocalZ;
+            transform.localPosition = lp;
+        }
+    }
+
+    private float GetPathLength(float fromT, float toT, int samplesPerSegment = 20)
+    {
+        if (waypoints == null || waypoints.Count < 2) return 0f;
+
+        float startT = Mathf.Clamp01(Mathf.Min(fromT, toT));
+        float endT = Mathf.Clamp01(Mathf.Max(fromT, toT));
+        if (Mathf.Approximately(startT, endT)) return 0f;
+
+        int segments = Mathf.Max(1, Mathf.CeilToInt((endT - startT) * (waypoints.Count - 1) * samplesPerSegment));
+        float length = 0f;
+        Vector3 prev = GetPointOnPath(startT);
+
+        for (int i = 1; i <= segments; i++)
+        {
+            float t = Mathf.Lerp(startT, endT, (float)i / segments);
+            Vector3 curr = GetPointOnPath(t);
+            length += Vector3.Distance(prev, curr);
+            prev = curr;
+        }
+
+        return length;
     }
 
 
