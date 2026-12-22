@@ -55,6 +55,7 @@ public class MoveTween : MonoBehaviour
     bool _isPlaying;
     private float _currentProgress = 0f;
     private bool _isForward = true;
+    private bool _resumeOnPlay = false;
     public bool _IsPlaying()
     {
         return _isPlaying;
@@ -103,6 +104,12 @@ public class MoveTween : MonoBehaviour
     {
         if (waypoints == null || waypoints.Count < 2) return;
 
+        if (_resumeOnPlay)
+        {
+            Resume();
+            return;
+        }
+
         StartPathTween(0f, true);
     }
 
@@ -114,6 +121,7 @@ public class MoveTween : MonoBehaviour
     {
         if (waypoints == null || waypoints.Count < 2) return;
 
+        _resumeOnPlay = false;
         StartPathTween(_currentProgress, _isForward);
     }
 
@@ -132,6 +140,7 @@ public class MoveTween : MonoBehaviour
         }
 
         moveTween?.Kill();
+        _resumeOnPlay = true;
 
         bool isUI = GetComponentInParent<Canvas>() != null;
         float fixedLocalZ = transform.localPosition.z;
