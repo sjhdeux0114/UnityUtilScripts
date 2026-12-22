@@ -118,10 +118,10 @@ public class MoveTween : MonoBehaviour
     }
 
     /// <summary>
-    /// 현재 이동을 멈추고 지정한 Waypoint 인덱스로 지정된 속도(단위/초)만큼 이동합니다.
+    /// 현재 이동을 멈추고 지정한 Waypoint 인덱스로 지정한 시간(초) 동안 이동합니다.
     /// 이동 완료 후(또는 이동 중) Resume()을 호출하면 해당 위치부터 다시 움직입니다.
     /// </summary>
-    public void MoveToWaypoint(int waypointIndex, float speed, System.Action onComplete = null)
+    public void MoveToWaypoint(int waypointIndex, float moveDuration, System.Action onComplete = null)
     {
         if (waypoints == null || waypoints.Count == 0) return;
 
@@ -138,19 +138,7 @@ public class MoveTween : MonoBehaviour
 
         float targetProgress = (waypoints.Count == 1) ? 0f : (float)waypointIndex / (waypoints.Count - 1);
 
-        if (speed <= 0f)
-        {
-            _currentProgress = targetProgress;
-            ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
-            _isPlaying = false;
-            onComplete?.Invoke();
-            return;
-        }
-
-        float distance = GetPathLength(_currentProgress, targetProgress);
-        float moveDuration = (distance > 0f) ? (distance / speed) : 0f;
-
-        if (moveDuration <= 0f)
+        if (moveDuration <= 0f || Mathf.Approximately(_currentProgress, targetProgress))
         {
             _currentProgress = targetProgress;
             ApplyTransformWithZ(_currentProgress, isUI, fixedLocalZ);
@@ -302,29 +290,6 @@ public class MoveTween : MonoBehaviour
             lp.z = fixedLocalZ;
             transform.localPosition = lp;
         }
-    }
-
-    private float GetPathLength(float fromT, float toT, int samplesPerSegment = 20)
-    {
-        if (waypoints == null || waypoints.Count < 2) return 0f;
-
-        float startT = Mathf.Clamp01(Mathf.Min(fromT, toT));
-        float endT = Mathf.Clamp01(Mathf.Max(fromT, toT));
-        if (Mathf.Approximately(startT, endT)) return 0f;
-
-        int segments = Mathf.Max(1, Mathf.CeilToInt((endT - startT) * (waypoints.Count - 1) * samplesPerSegment));
-        float length = 0f;
-        Vector3 prev = GetPointOnPath(startT);
-
-        for (int i = 1; i <= segments; i++)
-        {
-            float t = Mathf.Lerp(startT, endT, (float)i / segments);
-            Vector3 curr = GetPointOnPath(t);
-            length += Vector3.Distance(prev, curr);
-            prev = curr;
-        }
-
-        return length;
     }
 
 
