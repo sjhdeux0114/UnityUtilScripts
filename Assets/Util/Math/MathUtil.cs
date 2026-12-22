@@ -219,6 +219,49 @@ public static class RandomUtil
         int index = GetRandomIndexByWeight(weights);
         return enumValues[index];
     }
+
+    public static int GetRandomIndexByRate(params float[] rates)
+    {
+        if (rates == null || rates.Length == 0)
+            return -1;
+
+        float val = Random.value;
+        float accum = 0f;
+        for (int i = 0; i < rates.Length; i++)
+        {
+            if (rates[i] <= 0f)
+                continue;
+
+            accum += rates[i];
+            if (val < accum)
+                return i;
+        }
+
+        return -1;
+    }
+
+    public static int ExecuteByRate(params (float rate, System.Action action)[] cases)
+    {
+        if (cases == null || cases.Length == 0)
+            return -1;
+
+        float val = Random.value;
+        float accum = 0f;
+        for (int i = 0; i < cases.Length; i++)
+        {
+            if (cases[i].rate <= 0f)
+                continue;
+
+            accum += cases[i].rate;
+            if (val < accum)
+            {
+                cases[i].action?.Invoke();
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
 
 public static class MathUtil
