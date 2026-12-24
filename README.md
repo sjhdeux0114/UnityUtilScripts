@@ -80,7 +80,6 @@ https://github.com/sjhdeux0114/UnityUtilScripts.git?path=/Assets/Util
     - `[Percent]`: `float` 슬라이더 옆 백분율(`%`) 배지 표시
     - `[RateSum("그룹키")]`: 동일 키가 붙은 `float` 필드들의 누적 확률 막대 그래프 (100% 초과/미만 안내)
     - `[JsonPreset("파일명")]`: 클래스 상단 선언으로 하단 `Save Default` / `Load Default` JSON 프리셋 패널 자동 표시
-  - **전용 에디터 베이스 & 생성기**: `CardInspectorEditor` 상속 베이스 클래스 및 `CardInspectorGeneratorWindow` (`Tools/Card Inspector Generator`, `Assets/Create/Card Inspector Editor`)
 - **SpritePacker (`CustomSpritePackerWindow`)**: 커스텀 스프라이트 아틀라스 패커
 
 ### 6. 🔊 Audio & 🛠️ Editor Tools
