@@ -16,21 +16,21 @@ public class TabbedEditor : Editor
     {
         if (target == null) return;
         _layout = InspectorParser.GetLayout(target.GetType());
-        _selectedTabIndex = PlayerPrefs.GetInt($"Tab_{target.GetInstanceID()}", 0);
+        _selectedTabIndex = SessionState.GetInt($"CustomInspector_Tab_{target.GetType().FullName}", 0);
     }
 
     private void OnDisable()
     {
         if (target != null && _layout != null && _layout.HasCustomLayout && _layout.TabNames.Count > 1)
         {
-            PlayerPrefs.SetInt($"Tab_{target.GetInstanceID()}", _selectedTabIndex);
+            SessionState.SetInt($"CustomInspector_Tab_{target.GetType().FullName}", _selectedTabIndex);
         }
     }
 
     public override void OnInspectorGUI()
     {
         if (_layout == null) OnEnable();
-        if (_layout == null) 
+        if (_layout == null)
         {
             base.OnInspectorGUI();
             return;
@@ -41,15 +41,17 @@ public class TabbedEditor : Editor
         SerializedProperty script = serializedObject.FindProperty("m_Script");
         if (script != null)
         {
-            GUI.enabled = false;
-            EditorGUILayout.PropertyField(script);
-            GUI.enabled = true;
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.PropertyField(script);
+            }
         }
 
         EditorGUI.BeginChangeCheck();
 
         if (_layout.HasCustomLayout)
         {
+            InspectorDrawer.DrawStateHeader(serializedObject, _layout);
             InspectorDrawer.DrawLayout(serializedObject, _layout, ref _selectedTabIndex);
         }
         else
@@ -63,7 +65,17 @@ public class TabbedEditor : Editor
         }
 
         InspectorDrawer.DrawButtons(targets, _layout.Buttons);
+        InspectorDrawer.DrawJsonPreset(serializedObject, target, _layout);
     }
+}
+
+// -----------------------------------------------------------------------------
+// 1-2. ScriptableObject용 메인 에디터
+// -----------------------------------------------------------------------------
+[CustomEditor(typeof(ScriptableObject), true)]
+[CanEditMultipleObjects]
+public class ScriptableObjectTabbedEditor : TabbedEditor
+{
 }
 
 // -----------------------------------------------------------------------------

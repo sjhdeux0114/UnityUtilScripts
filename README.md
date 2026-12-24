@@ -73,6 +73,14 @@ https://github.com/sjhdeux0114/UnityUtilScripts.git?path=/Assets/Util
 - **GIF (`GifDecoder` / `GifLoader` / `GifPlayerUI`)**: 애니메이션 GIF 디코딩·비동기 로드 및 UI 재생
 - **EventSystem (`BaseStepEvent` / `StepData`)**: 스텝·가중치 기반 이벤트 추첨 및 에디터 시뮬레이터
 - **CustomInspector (`InspectorBase` / `InspectorAttributes`)**: `[TabGroup]`, `[BoxGroup]`, `[ShowIf]`, `[ReadOnly]`, `[InspectorButton]`, `[ProgressBar]`, `[SceneName]` 등 30여 종 어트리뷰트
+  - **확장 카드형 어트리뷰트 (별도 Editor 파일 불필요, `MonoBehaviour` & `ScriptableObject` 공용)**:
+    - `[FoldoutGroup]`: 접기/펼치기 카드 + 색상 액센트 바 + 설명 + `SessionState` 상태 유지 (`모두 펼치기/접기` 툴바 자동 표시)
+    - `[StateHeader]`: 인스펙터 상단 현재 상태(`enum`) 강조 카드 & 배지
+    - `[Label("표시명", "툴팁")]`: 변수명 대신 한글 라벨/툴팁 표시
+    - `[Percent]`: `float` 슬라이더 옆 백분율(`%`) 배지 표시
+    - `[RateSum("그룹키")]`: 동일 키가 붙은 `float` 필드들의 누적 확률 막대 그래프 (100% 초과/미만 안내)
+    - `[JsonPreset("파일명")]`: 클래스 상단 선언으로 하단 `Save Default` / `Load Default` JSON 프리셋 패널 자동 표시
+  - **전용 에디터 베이스 & 생성기**: `CardInspectorEditor` 상속 베이스 클래스 및 `CardInspectorGeneratorWindow` (`Tools/Card Inspector Generator`, `Assets/Create/Card Inspector Editor`)
 - **SpritePacker (`CustomSpritePackerWindow`)**: 커스텀 스프라이트 아틀라스 패커
 
 ### 6. 🔊 Audio & 🛠️ Editor Tools

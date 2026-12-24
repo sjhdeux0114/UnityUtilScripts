@@ -259,3 +259,91 @@ public class InputAxisAttribute : PropertyAttribute { }
 // [NEW] 폴더 경로 선택 (String 변수에 사용)
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
 public class FolderPathAttribute : PropertyAttribute { }
+
+// =========================================================
+// [NEW] 카드형 인스펙터 확장 어트리뷰트 (별도 Editor 파일 불필요)
+// =========================================================
+
+// 접기/펼치기 카드 그룹 (색상 액센트 바 + 설명 + SessionState 유지)
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public class FoldoutGroupAttribute : PropertyAttribute
+{
+    public string GroupName;
+    public string Description;
+    public bool DefaultExpanded;
+    public bool HasColor;
+    public float R, G, B;
+
+    public FoldoutGroupAttribute(string groupName, bool defaultExpanded = true, string description = null)
+    {
+        GroupName = groupName;
+        DefaultExpanded = defaultExpanded;
+        Description = description;
+        HasColor = false;
+    }
+
+    public FoldoutGroupAttribute(string groupName, float r, float g, float b, string description = null, bool defaultExpanded = true)
+    {
+        GroupName = groupName;
+        R = r;
+        G = g;
+        B = b;
+        HasColor = true;
+        Description = description;
+        DefaultExpanded = defaultExpanded;
+    }
+}
+
+// 인스펙터 표시 라벨 변경 (Header 대체)
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public class LabelAttribute : Attribute
+{
+    public string Text;
+    public string Tooltip;
+
+    public LabelAttribute(string text, string tooltip = null)
+    {
+        Text = text;
+        Tooltip = tooltip;
+    }
+}
+
+// float 값 옆에 백분율(%) 배지 표시
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public class PercentAttribute : Attribute { }
+
+// 같은 그룹키가 붙은 float 필드들의 확률 합계 막대 그래프 표시
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public class RateSumAttribute : Attribute
+{
+    public string GroupKey;
+
+    public RateSumAttribute(string groupKey)
+    {
+        GroupKey = groupKey;
+    }
+}
+
+// 인스펙터 상단 카드에 현재 상태(보통 Enum) 배지 강조 표시
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public class StateHeaderAttribute : Attribute
+{
+    public string Title;
+
+    public StateHeaderAttribute(string title = null)
+    {
+        Title = title;
+    }
+}
+
+// 클래스 상단에 붙여 하단 JSON 기본값 저장/로드(Save Default / Load Default) 패널 자동 표시
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
+public class JsonPresetAttribute : Attribute
+{
+    public string FileName;
+
+    public JsonPresetAttribute(string fileName = null)
+    {
+        FileName = fileName;
+    }
+}
