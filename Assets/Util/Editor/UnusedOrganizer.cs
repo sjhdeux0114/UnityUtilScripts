@@ -9,11 +9,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class SkydiveUnusedOrganizer : EditorWindow
+public class UnusedOrganizer : EditorWindow
 {
     private const string UnusedRoot = "Assets/unsed/";
-    private const string LogPath = "Assets/unsed/Skydive_move_log.txt";
-    private const string ExcludedFoldersPrefKey = "SkydiveUnusedOrganizer_ExcludedFolders";
+    private const string LogPath = "Assets/unsed/UnusedOrganizer_move_log.txt";
+    private const string ExcludedFoldersPrefKey = "UnusedOrganizer_ExcludedFolders";
 
     // Scan options
     private bool includeBuildScenes = true;
@@ -82,10 +82,10 @@ public class SkydiveUnusedOrganizer : EditorWindow
         "resources", "streamingassets", "editor", "editor default resources", "plugins", "gizmos", "unsed"
     };
 
-    [MenuItem("Tools/Skydive Unused Organizer")]
+    [MenuItem("Tools/Unused Organizer")]
     static void Open()
     {
-        GetWindow<SkydiveUnusedOrganizer>("Unused Organizer");
+        GetWindow<UnusedOrganizer>("Unused Organizer");
     }
 
     private void OnEnable()
@@ -920,6 +920,6 @@ public class SkydiveUnusedOrganizer : EditorWindow
         }
 
         status = $"빈 폴더 삭제 완료: {deleted}개 삭제" + (failed > 0 ? $", {failed}개 실패" : "");
-        Debug.Log($"[SkydiveUnusedOrganizer] {status}");
+        Debug.Log($"[UnusedOrganizer] {status}");
     }
 }
